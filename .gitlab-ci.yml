@@ -1,5 +1,5 @@
 include:
-  - project: 'group_01/launcher'
+  - project: 'group_01/launch-sequence'
     ref: main
     file: '/pipelines/validate-only.yml'
 
