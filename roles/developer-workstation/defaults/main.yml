@@ -62,6 +62,60 @@ keycloak_allowed_users: "ALL"
 ziti_enabled: true
 ziti_install_script_url: "https://get.openziti.io/tun/scripts/install-ubuntu.bash"
 
+# Ziti-only hostnames pinned in /etc/hosts.
+#
+# Each name is resolved against Ziti's internal DNS at 100.64.0.2 and pinned
+# to its assigned intercept IP. Names not present in the operator's Ziti
+# policy resolve to nothing and are silently skipped, so it is safe to ship
+# the union of all internal services here as a team baseline — every
+# workstation gets the same starting set, refreshed on every ansible-pull.
+#
+# Override or extend in group_vars / host_vars / -e to add machine-local
+# pins (e.g. lab-only services). To disable entirely on a host, set this
+# to an empty list.
+ziti_etc_hosts_pins:
+  # private-09.invalid — Coder + GitLab (apex on Cloudflare; subdomains 404 without a pin)
+  - private-09.invalid
+  - coder.private-09.invalid
+  - dashboard.coder.private-09.invalid
+  - git.private-09.invalid
+  # private-04.invalid — platform services
+  - argocd.private-04.invalid
+  - harbor.private-04.invalid
+  - grafana.private-04.invalid
+  - defectdojo.private-04.invalid
+  - langfuse.private-04.invalid
+  - prowler.private-04.invalid
+  - domains.private-04.invalid
+  - mail.private-04.invalid
+  - mail-api.private-04.invalid
+  - pbx.private-04.invalid
+  - admin.private-04.invalid
+  - api.private-04.invalid
+  # private-03.invalid — auth + secrets + fleet mgmt
+  - auth.private-03.invalid
+  - vault.private-03.invalid
+  - fleet.private-03.invalid
+  # private-13.invalid — Mattermost (apex on Cloudflare; chat. 404s without a pin)
+  - chat.private-13.invalid
+  # dream{hive,decks}.org — group_03 proposal/capture stack
+  - support.private-06.invalid
+  - private-07.invalid
+  - launch.private-07.invalid
+  # private-02.invalid — private_02 AI/ML services
+  - chat.private-02.invalid
+  - studio.private-02.invalid
+  - collab.private-02.invalid
+  - comfy.private-02.invalid
+  - api.comfy.private-02.invalid
+  - lora.private-02.invalid
+  - draw.private-02.invalid
+  - genstudio.private-02.invalid
+  - api.vllm.private-02.invalid
+  # private-05.invalid / private-11.invalid
+  - studio.private-05.invalid
+  - dev.private-11.invalid
+
 # Display configuration (GDM auto-login, x11vnc, dconf no-lock)
 # Enable on iGPU passthrough VMs that need physical display + VNC
 display_config_enabled: false
