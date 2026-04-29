@@ -1,3 +1,4 @@
+---
 include:
   - project: 'group_01/launch-sequence'
     ref: main
