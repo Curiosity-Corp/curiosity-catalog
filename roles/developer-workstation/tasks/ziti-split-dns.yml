@@ -89,7 +89,10 @@
 
       [Network]
       DNS=100.64.0.2
-      Domains=~private-09.invalid ~private-03.invalid ~private-02.invalid ~private-04.invalid ~private-13.invalid ~private-06.invalid ~private-07.invalid ~dreamtrack.org ~dreamdash.org ~focuschef.com ~hyperlens.net ~private-11.invalid ~private-05.invalid
+      # IMPORTANT: ~private-03.invalid is NOT used — controller addresses
+      # (ziti.private-03.invalid, ctrl1/2/3, enroll) must resolve via public DNS.
+      # Only the Ziti-intercepted service subdomains are forwarded.
+      Domains=~private-09.invalid ~auth.private-03.invalid ~vault.private-03.invalid ~fleet.private-03.invalid ~private-02.invalid ~private-04.invalid ~private-13.invalid ~private-06.invalid ~private-07.invalid ~dreamtrack.org ~dreamdash.org ~focuschef.com ~hyperlens.net ~private-11.invalid ~private-05.invalid
   when: _ziti_dns_has_resolved
   notify: Reload systemd
 
@@ -129,7 +132,9 @@
         resolvectl dns ziti0 100.64.0.2 && \
         resolvectl domain ziti0 \
           ~private-09.invalid \
-          ~private-03.invalid \
+          ~auth.private-03.invalid \
+          ~vault.private-03.invalid \
+          ~fleet.private-03.invalid \
           ~private-02.invalid \
           ~private-04.invalid \
           ~private-13.invalid \
@@ -231,8 +236,14 @@
       # is forwarded to the upstream resolver supplied by DHCP.
       #
       # Intercept domain list sourced from private_12/ziti configure_services.sh.
+      # IMPORTANT: private-03.invalid is NOT forwarded wholesale — the controller
+      # addresses (ziti.private-03.invalid, ctrl1/2/3.private-03.invalid,
+      # enroll.private-03.invalid) must resolve via public DNS, not the Ziti DNS
+      # listener. Only the Ziti-intercepted service hostnames are forwarded.
       server=/private-09.invalid/100.64.0.2
-      server=/private-03.invalid/100.64.0.2
+      server=/auth.private-03.invalid/100.64.0.2
+      server=/vault.private-03.invalid/100.64.0.2
+      server=/fleet.private-03.invalid/100.64.0.2
       server=/private-02.invalid/100.64.0.2
       server=/private-04.invalid/100.64.0.2
       server=/private-13.invalid/100.64.0.2
