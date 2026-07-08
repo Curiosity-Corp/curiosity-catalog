@@ -1,0 +1,62 @@
+---
+# Host-specific overrides for name_08-ThinkPad-T560 (auto-loaded by Ansible
+# relative to playbooks/site.yml, which targets `hosts: localhost` with no
+# inventory file).
+#
+# private-09.invalid and its three subdomains no longer need an /etc/hosts
+# pin on this host: /etc/systemd/resolved.conf.d/ziti.conf already routes
+# the whole ~private-09.invalid zone to Ziti's resolver (100.64.0.2) as a
+# global systemd-resolved routing domain, and ziti-name_08-tunnel now carries
+# the ziti0-default-route-disable fix (private_12/infrastructure's
+# ziti_tunneler role, 20-fix-dns-routing.conf, added 2026-07-08) that stops
+# the Wi-Fi resolver from racing it for those names. The static pins were a
+# workaround for that race; with the race fixed, the pins do more harm than
+# good — Ziti reassigns intercept IPs periodically, so a stale pin silently
+# misroutes the host once the assignment changes (exactly what happened
+# here: all four pins were pointing at dead intercept IPs on 2026-07-08).
+#
+# This is a deliberate full copy of roles/developer-workstation/defaults/
+# main.yml's ziti_etc_hosts_pins (as of commit 753fc79) with only those 4
+# entries removed — host_vars cannot safely self-reference a role-default
+# variable of the same name (self-templating a var against its own name
+# risks Ansible's "recursive loop detected" error across ALL vars sharing
+# that name, not just this override), so this must be kept in sync by hand
+# if the team-wide baseline list changes. If more hostnames are added there
+# and this host should also skip pinning them, add them below too.
+ziti_etc_hosts_pins:
+  # private-04.invalid — platform services
+  - argocd.private-04.invalid
+  - harbor.private-04.invalid
+  - grafana.private-04.invalid
+  - defectdojo.private-04.invalid
+  - langfuse.private-04.invalid
+  - prowler.private-04.invalid
+  - domains.private-04.invalid
+  - mail.private-04.invalid
+  - mail-api.private-04.invalid
+  - pbx.private-04.invalid
+  - admin.private-04.invalid
+  - api.private-04.invalid
+  # private-03.invalid — auth + secrets + fleet mgmt
+  - auth.private-03.invalid
+  - vault.private-03.invalid
+  - fleet.private-03.invalid
+  # private-13.invalid — Mattermost (apex on Cloudflare; chat. 404s without a pin)
+  - chat.private-13.invalid
+  # dream{hive,decks}.org — group_03 proposal/capture stack
+  - support.private-06.invalid
+  - private-07.invalid
+  - launch.private-07.invalid
+  # private-02.invalid — private_02 AI/ML services
+  - chat.private-02.invalid
+  - studio.private-02.invalid
+  - collab.private-02.invalid
+  - comfy.private-02.invalid
+  - api.comfy.private-02.invalid
+  - lora.private-02.invalid
+  - draw.private-02.invalid
+  - genstudio.private-02.invalid
+  - api.vllm.private-02.invalid
+  # private-05.invalid / private-11.invalid
+  - studio.private-05.invalid
+  - dev.private-11.invalid
