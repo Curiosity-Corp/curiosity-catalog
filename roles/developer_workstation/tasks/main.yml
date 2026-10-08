@@ -65,6 +65,18 @@
     fail_msg: >-
       workstation_profile must be 'desktop', 'workspace', 'thin-client', or 'byod-kiosk'
 
+- name: Inspect private_03 ownership state before optional package cleanup
+  ansible.builtin.stat:
+    path: /var/lib/curiosity/private_03-screenlock.managed
+  register: _private_03_managed_marker_stamp
+  tags: [minimal-desktop, locking, private_03]
+
+- name: Inspect private_03 digest state before optional package cleanup
+  ansible.builtin.stat:
+    path: /var/lib/curiosity/private_03-screenlock.sha256
+  register: _private_03_installed_digest_stamp
+  tags: [minimal-desktop, locking, private_03]
+
 - name: Remove private_03 lock package outside its enabled minimal-desktop profiles
   ansible.builtin.apt:
     name: private_03-screenlock
@@ -73,6 +85,9 @@
   tags: [minimal-desktop, locking, private_03]
   when:
     - ansible_os_family == 'Debian'
+    - >-
+      _private_03_managed_marker_stamp.stat.exists or
+      _private_03_installed_digest_stamp.stat.exists
     - >-
       not (
         (private_03_screenlock_enabled | default(false) | bool) and
@@ -83,6 +98,20 @@
 - name: Remove stale private_03 artifact digest when integration is inactive
   ansible.builtin.file:
     path: /var/lib/curiosity/private_03-screenlock.sha256
+    state: absent
+  tags: [minimal-desktop, locking, private_03]
+  when:
+    - ansible_os_family == 'Debian'
+    - >-
+      not (
+        (private_03_screenlock_enabled | default(false) | bool) and
+        workstation_profile in ['desktop', 'thin-client'] and
+        (workstation_profile != 'desktop' or (minimal_desktop_enabled | default(false) | bool))
+      )
+
+- name: Remove stale private_03 ownership marker when integration is inactive
+  ansible.builtin.file:
+    path: /var/lib/curiosity/private_03-screenlock.managed
     state: absent
   tags: [minimal-desktop, locking, private_03]
   when:

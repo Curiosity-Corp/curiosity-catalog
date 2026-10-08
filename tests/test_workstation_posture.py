@@ -160,7 +160,14 @@ def test_private_03_screenlock_is_opt_in_verified_and_profile_scoped() -> None:
         private_03, "Remove private_03 package before installing a different pinned artifact"
     )
     install = _named(private_03, "Install the verified private_03 screen lock package")
-    assert private_03.index(package_identity) < private_03.index(changed_digest_remove)
+    managed_marker = _named(
+        private_03, "Mark private_03 as Catalog-managed before package mutation"
+    )
+    assert managed_marker["ansible.builtin.copy"]["dest"] == (
+        "/var/lib/curiosity/private_03-screenlock.managed"
+    )
+    assert private_03.index(package_identity) < private_03.index(managed_marker)
+    assert private_03.index(managed_marker) < private_03.index(changed_digest_remove)
     assert private_03.index(changed_digest_remove) < private_03.index(install)
     assert "b64decode" in changed_digest_remove["when"]
     assert install["ansible.builtin.apt"]["deb"] == get_url["dest"]
@@ -187,6 +194,18 @@ def test_private_03_screenlock_is_opt_in_verified_and_profile_scoped() -> None:
     ]["content"]
 
     main_tasks = _tasks(TASKS / "main.yml")
+    ownership_stamp = _named(
+        main_tasks, "Inspect private_03 ownership state before optional package cleanup"
+    )
+    assert ownership_stamp["ansible.builtin.stat"]["path"] == (
+        "/var/lib/curiosity/private_03-screenlock.managed"
+    )
+    digest_stamp = _named(
+        main_tasks, "Inspect private_03 digest state before optional package cleanup"
+    )
+    assert digest_stamp["ansible.builtin.stat"]["path"] == (
+        "/var/lib/curiosity/private_03-screenlock.sha256"
+    )
     cleanup = _named(
         main_tasks,
         "Remove private_03 lock package outside its enabled minimal-desktop profiles",
@@ -195,6 +214,8 @@ def test_private_03_screenlock_is_opt_in_verified_and_profile_scoped() -> None:
     assert cleanup["ansible.builtin.apt"]["state"] == "absent"
     cleanup_condition = " ".join(cleanup["when"])
     assert "ansible_os_family == 'Debian'" in cleanup_condition
+    assert "_private_03_managed_marker_stamp.stat.exists" in cleanup_condition
+    assert "_private_03_installed_digest_stamp.stat.exists" in cleanup_condition
     assert "private_03_screenlock_enabled" in cleanup_condition
     assert "workstation_profile in ['desktop', 'thin-client']" in cleanup_condition
     assert "minimal_desktop_enabled" in cleanup_condition
@@ -203,11 +224,26 @@ def test_private_03_screenlock_is_opt_in_verified_and_profile_scoped() -> None:
         index for index, task in enumerate(main_tasks)
         if task.get("name") == "Include minimal desktop (Openbox, LightDM, Firefox)"
     )
-    assert cleanup_index < desktop_include_index
+    assert (
+        main_tasks.index(ownership_stamp)
+        < main_tasks.index(digest_stamp)
+        < cleanup_index
+        < desktop_include_index
+    )
     digest_cleanup = _named(
         main_tasks, "Remove stale private_03 artifact digest when integration is inactive"
     )
     assert digest_cleanup["ansible.builtin.file"]["state"] == "absent"
+    marker_cleanup = _named(
+        main_tasks,
+        "Remove stale private_03 ownership marker when integration is inactive",
+    )
+    assert marker_cleanup["ansible.builtin.file"]["path"] == (
+        "/var/lib/curiosity/private_03-screenlock.managed"
+    )
+    assert marker_cleanup["ansible.builtin.file"]["state"] == "absent"
+    assert main_tasks.index(cleanup) < main_tasks.index(digest_cleanup)
+    assert main_tasks.index(cleanup) < main_tasks.index(marker_cleanup)
 
 
 def test_kiosk_cleanup_checks_identity_and_retains_snapshots_on_restore_errors() -> None:

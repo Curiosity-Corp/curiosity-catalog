@@ -42,6 +42,22 @@
     fail_msg: >-
       The verified artifact must be the private_03-screenlock Debian package.
 
+- name: Ensure the private_03 artifact state directory exists before installation
+  ansible.builtin.file:
+    path: /var/lib/curiosity
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Mark private_03 as Catalog-managed before package mutation
+  ansible.builtin.copy:
+    dest: /var/lib/curiosity/private_03-screenlock.managed
+    content: "managed by curiosity-corp/catalog\n"
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Inspect the previously installed private_03 artifact digest
   ansible.builtin.stat:
     path: /var/lib/curiosity/private_03-screenlock.sha256
@@ -95,14 +111,6 @@
       /usr/bin/private_03-screenlock and
       /usr/bin/private_03-screenlock-command launchers before it is recorded
       as the active private_03 artifact.
-
-- name: Ensure the private_03 artifact digest state directory exists
-  ansible.builtin.file:
-    path: /var/lib/curiosity
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
 
 - name: Record the installed private_03 artifact digest
   ansible.builtin.copy:
