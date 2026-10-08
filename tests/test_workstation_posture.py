@@ -1,6 +1,8 @@
 """Regression checks for the minimal desktop and profile transitions."""
 
 from pathlib import Path
+import re
+import subprocess
 import xml.etree.ElementTree as ET
 
 import yaml
@@ -29,10 +31,14 @@ def test_openbox_uses_pam_aware_locker_and_keeps_tty_locking() -> None:
     assert set(remove_i3lock["ansible.builtin.apt"]["name"]) == {"i3lock", "xss-lock"}
 
     lock_tasks = _tasks(TASKS / "minimal-desktop-locking.yml")
-    config = _named(lock_tasks, "Configure XScreenSaver to blank")["ansible.builtin.blockinfile"]["block"]
+    config = _named(lock_tasks, "Configure XScreenSaver to blank")[
+        "ansible.builtin.blockinfile"
+    ]["block"]
     assert "// 60" in config and "% 60" in config
     assert "lock: True" in config and "mode: blank" in config
-    pam = _named(lock_tasks, "host login authentication prompts")["ansible.builtin.copy"]["content"]
+    pam = _named(lock_tasks, "host login authentication prompts")[
+        "ansible.builtin.copy"
+    ]["content"]
     assert "auth include login" in pam
     assert "account include" not in pam
     assert "session include" not in pam
@@ -45,11 +51,163 @@ def test_openbox_uses_pam_aware_locker_and_keeps_tty_locking() -> None:
     assert "does not reliably enforce PAM account-expiry" in docs
 
     autostart = (ROLE / "files/minimal-desktop/autostart").read_text()
+    assert "if command -v private_03-screenlock >/dev/null; then" in autostart
+    assert "elif command -v xscreensaver >/dev/null 2>&1; then" in autostart
+    assert autostart.index("private_03-screenlock >/dev/null") < autostart.index(
+        "elif command -v xscreensaver"
+    )
+    assert "private_03-screenlock --no-splash &" in autostart
     assert "xscreensaver --no-splash &" in autostart
-    xml_root = ET.fromstring((ROLE / "files/minimal-desktop/rc.xml").read_text())
+    shell_check = subprocess.run(
+        ["sh", "-n"], input=autostart, text=True, capture_output=True
+    )
+    assert shell_check.returncode == 0, shell_check.stderr
+
+    xml_root = ET.parse(ROLE / "files/minimal-desktop/rc.xml").getroot()
     ns = {"ob": "http://openbox.org/3.4/rc"}
     shortcut = xml_root.find(".//ob:keybind[@key='W-l']/ob:action/ob:command", ns)
-    assert shortcut is not None and shortcut.text == "xscreensaver-command --lock"
+    assert shortcut is not None and shortcut.text is not None
+    assert "private_03-screenlock-command --lock" in shortcut.text
+    assert "xscreensaver-command --lock" in shortcut.text
+    shell_check = subprocess.run(
+        ["sh", "-n", "-c", shortcut.text], text=True, capture_output=True
+    )
+    assert shell_check.returncode == 0, shell_check.stderr
+
+
+def test_private_03_screenlock_is_opt_in_verified_and_profile_scoped() -> None:
+    defaults = yaml.safe_load((ROLE / "defaults/main.yml").read_text())
+    assert defaults["private_03_screenlock_enabled"] is False
+    assert defaults["private_03_screenlock_install_url"] == ""
+    assert defaults["private_03_screenlock_install_sha256"] == ""
+
+    desktop = _tasks(TASKS / "minimal-desktop.yml")
+    preflight_index = next(
+        index for index, task in enumerate(desktop)
+        if "Validate optional private_03 screen lock settings" in task.get("name", "")
+    )
+    private_03_index = next(
+        index for index, task in enumerate(desktop)
+        if "Install optional private_03 screen lock" in task.get("name", "")
+    )
+    locking_index = next(
+        index for index, task in enumerate(desktop)
+        if "PAM-aware graphical and TTY locking" in task.get("name", "")
+    )
+    openbox_index = next(
+        index for index, task in enumerate(desktop)
+        if "Deploy Openbox configuration" in task.get("name", "")
+    )
+    assert locking_index < openbox_index < preflight_index < private_03_index
+    preflight_include = desktop[preflight_index]
+    assert "minimal-desktop-private_03-preflight.yml" in preflight_include[
+        "ansible.builtin.include_tasks"
+    ]
+    assert "workstation_profile != 'byod-kiosk'" in preflight_include["when"]
+    assert "private_03_screenlock_enabled | default(false) | bool" in preflight_include[
+        "when"
+    ]
+    assert "ansible_check_mode" not in str(preflight_include["when"])
+
+    private_03_include = desktop[private_03_index]
+    assert "minimal-desktop-private_03.yml" in private_03_include[
+        "ansible.builtin.include_tasks"
+    ]
+    assert "workstation_profile != 'byod-kiosk'" in private_03_include["when"]
+    assert "private_03_screenlock_enabled | default(false) | bool" in private_03_include[
+        "when"
+    ]
+    assert "not ansible_check_mode" in private_03_include["when"]
+
+    preflight = _tasks(TASKS / "minimal-desktop-private_03-preflight.yml")
+    architecture = _named(preflight, "Require the supported amd64 private_03 build architecture")
+    assert architecture["ansible.builtin.assert"]["that"] == [
+        "ansible_architecture == 'x86_64'"
+    ]
+    url_task = _named(preflight, "Require private_03 screen lock package source")
+    url_assertion = url_task["ansible.builtin.assert"]["that"][0]
+    url_match = re.search(r"is match\('([^']+)'\)", url_assertion)
+    assert url_match is not None
+    url_pattern = url_match.group(1)
+    assert re.match(url_pattern, "https://artifact.example/private_03.deb")
+    assert re.match(url_pattern, "https://artifact.example/private_03.deb\n") is None
+
+    sha_task = _named(preflight, "Require a SHA-256 for the private_03 screen lock package")
+    sha_assertion = sha_task["ansible.builtin.assert"]["that"][0]
+    sha_match = re.search(r"is match\('([^']+)'\)", sha_assertion)
+    assert sha_match is not None
+    sha_pattern = sha_match.group(1)
+    assert re.match(sha_pattern, "a" * 64)
+    assert re.match(sha_pattern, "a" * 64 + "\n") is None
+
+    private_03 = _tasks(TASKS / "minimal-desktop-private_03.yml")
+    download = _named(private_03, "Download the verified private_03 screen lock package")
+    get_url = download["ansible.builtin.get_url"]
+    assert get_url["url"] == "{{ private_03_screenlock_install_url }}"
+    assert get_url["checksum"] == (
+        "sha256:{{ private_03_screenlock_install_sha256 | lower }}"
+    )
+    assert "workstation_update_artifact_cache_dir" in get_url["dest"]
+    assert get_url["force"] is False
+
+    package_name = _named(private_03, "Read the downloaded private_03 Debian package name")
+    assert package_name["ansible.builtin.command"]["argv"][-1] == "Package"
+    assert "private_03-screenlock" in str(package_name["ansible.builtin.command"]["argv"])
+    package_identity = _named(
+        private_03, "Require the expected private_03 Debian package identity"
+    )
+    changed_digest_remove = _named(
+        private_03, "Remove private_03 package before installing a different pinned artifact"
+    )
+    install = _named(private_03, "Install the verified private_03 screen lock package")
+    assert private_03.index(package_identity) < private_03.index(changed_digest_remove)
+    assert private_03.index(changed_digest_remove) < private_03.index(install)
+    assert "b64decode" in changed_digest_remove["when"]
+    assert install["ansible.builtin.apt"]["deb"] == get_url["dest"]
+
+    launcher_check = _named(private_03, "Require executable private_03 screen-lock launchers")
+    assert "_private_03_screenlock_daemon.stat.executable" in launcher_check[
+        "ansible.builtin.assert"
+    ]["that"]
+    assert "_private_03_screenlock_command.stat.executable" in launcher_check[
+        "ansible.builtin.assert"
+    ]["that"]
+    assert _named(private_03, "Inspect the private_03 screen-lock launcher")[
+        "become_user"
+    ] == "{{ dev_user }}"
+    assert _named(private_03, "Inspect the private_03 screen-lock command")[
+        "become_user"
+    ] == "{{ dev_user }}"
+    digest_record = _named(private_03, "Record the installed private_03 artifact digest")
+    assert digest_record["ansible.builtin.copy"]["dest"] == (
+        "/var/lib/curiosity/private_03-screenlock.sha256"
+    )
+    assert "private_03_screenlock_install_sha256 | lower" in digest_record[
+        "ansible.builtin.copy"
+    ]["content"]
+
+    main_tasks = _tasks(TASKS / "main.yml")
+    cleanup = _named(
+        main_tasks,
+        "Remove private_03 lock package outside its enabled minimal-desktop profiles",
+    )
+    assert cleanup["ansible.builtin.apt"]["name"] == "private_03-screenlock"
+    assert cleanup["ansible.builtin.apt"]["state"] == "absent"
+    cleanup_condition = " ".join(cleanup["when"])
+    assert "ansible_os_family == 'Debian'" in cleanup_condition
+    assert "private_03_screenlock_enabled" in cleanup_condition
+    assert "workstation_profile in ['desktop', 'thin-client']" in cleanup_condition
+    assert "minimal_desktop_enabled" in cleanup_condition
+    cleanup_index = main_tasks.index(cleanup)
+    desktop_include_index = next(
+        index for index, task in enumerate(main_tasks)
+        if task.get("name") == "Include minimal desktop (Openbox, LightDM, Firefox)"
+    )
+    assert cleanup_index < desktop_include_index
+    digest_cleanup = _named(
+        main_tasks, "Remove stale private_03 artifact digest when integration is inactive"
+    )
+    assert digest_cleanup["ansible.builtin.file"]["state"] == "absent"
 
 
 def test_kiosk_cleanup_checks_identity_and_retains_snapshots_on_restore_errors() -> None:

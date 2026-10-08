@@ -27,6 +27,22 @@
   ansible.builtin.include_tasks: minimal-desktop-openbox.yml
   tags: [minimal-desktop, openbox]
 
+- name: Validate optional private_03 screen lock settings
+  ansible.builtin.include_tasks: minimal-desktop-private_03-preflight.yml
+  tags: [minimal-desktop, locking, private_03]
+  when:
+    - workstation_profile != 'byod-kiosk'
+    - private_03_screenlock_enabled | default(false) | bool
+
+- name: Install optional private_03 screen lock package
+  ansible.builtin.include_tasks: minimal-desktop-private_03.yml
+  tags: [minimal-desktop, locking, private_03]
+  when:
+    - workstation_profile != 'byod-kiosk'
+    - private_03_screenlock_enabled | default(false) | bool
+    # Check mode validates inputs above but skips downloading/installing.
+    - not ansible_check_mode
+
 - name: Deploy picom compositor config
   ansible.builtin.include_tasks: minimal-desktop-picom.yml
   tags: [minimal-desktop, picom]

@@ -1,0 +1,113 @@
+---
+# =============================================================================
+# Optional private_03-branded XScreenSaver package
+# =============================================================================
+# This package is a local PAM screen-locking derivative. It is not an IdP
+# client and does not authenticate to a network service. The artifact must be
+# supplied by the operator and reachable from the managed host over HTTPS,
+# then pinned with a SHA-256 digest.
+
+- name: Ensure the verified private_03 artifact cache exists
+  ansible.builtin.file:
+    path: "{{ workstation_update_artifact_cache_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Download the verified private_03 screen lock package
+  ansible.builtin.get_url:
+    url: "{{ private_03_screenlock_install_url }}"
+    dest: "{{ workstation_update_artifact_cache_dir }}/private_03-screenlock-{{ private_03_screenlock_install_sha256 | lower }}.deb"
+    checksum: "sha256:{{ private_03_screenlock_install_sha256 | lower }}"
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+
+- name: Read the downloaded private_03 Debian package name
+  ansible.builtin.command:
+    argv:
+      - dpkg-deb
+      - --field
+      - "{{ workstation_update_artifact_cache_dir }}/private_03-screenlock-{{ private_03_screenlock_install_sha256 | lower }}.deb"
+      - Package
+  register: _private_03_screenlock_deb_package
+  changed_when: false
+
+- name: Require the expected private_03 Debian package identity
+  ansible.builtin.assert:
+    that:
+      - _private_03_screenlock_deb_package.stdout == 'private_03-screenlock'
+    fail_msg: >-
+      The verified artifact must be the private_03-screenlock Debian package.
+
+- name: Inspect the previously installed private_03 artifact digest
+  ansible.builtin.stat:
+    path: /var/lib/curiosity/private_03-screenlock.sha256
+  register: _private_03_screenlock_digest_stamp
+
+- name: Read the previously installed private_03 artifact digest
+  ansible.builtin.slurp:
+    src: /var/lib/curiosity/private_03-screenlock.sha256
+  register: _private_03_screenlock_installed_digest
+  when: _private_03_screenlock_digest_stamp.stat.exists
+
+- name: Remove private_03 package before installing a different pinned artifact
+  ansible.builtin.apt:
+    name: private_03-screenlock
+    state: absent
+    purge: true
+  when: >-
+    (_private_03_screenlock_installed_digest.content | default('') | b64decode | trim | lower)
+    != (private_03_screenlock_install_sha256 | lower)
+
+- name: Install the verified private_03 screen lock package
+  ansible.builtin.apt:
+    deb: "{{ workstation_update_artifact_cache_dir }}/private_03-screenlock-{{ private_03_screenlock_install_sha256 | lower }}.deb"
+    state: present
+
+- name: Inspect the private_03 screen-lock launcher
+  ansible.builtin.stat:
+    path: /usr/bin/private_03-screenlock
+  become: true
+  become_user: "{{ dev_user }}"
+  register: _private_03_screenlock_daemon
+
+- name: Inspect the private_03 screen-lock command
+  ansible.builtin.stat:
+    path: /usr/bin/private_03-screenlock-command
+  become: true
+  become_user: "{{ dev_user }}"
+  register: _private_03_screenlock_command
+
+- name: Require executable private_03 screen-lock launchers
+  ansible.builtin.assert:
+    that:
+      - _private_03_screenlock_daemon.stat.exists
+      - _private_03_screenlock_daemon.stat.isreg
+      - _private_03_screenlock_daemon.stat.executable
+      - _private_03_screenlock_command.stat.exists
+      - _private_03_screenlock_command.stat.isreg
+      - _private_03_screenlock_command.stat.executable
+    fail_msg: >-
+      The private_03-screenlock package must install executable
+      /usr/bin/private_03-screenlock and
+      /usr/bin/private_03-screenlock-command launchers before it is recorded
+      as the active private_03 artifact.
+
+- name: Ensure the private_03 artifact digest state directory exists
+  ansible.builtin.file:
+    path: /var/lib/curiosity
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Record the installed private_03 artifact digest
+  ansible.builtin.copy:
+    dest: /var/lib/curiosity/private_03-screenlock.sha256
+    content: "{{ private_03_screenlock_install_sha256 | lower }}\n"
+    owner: root
+    group: root
+    mode: "0644"
