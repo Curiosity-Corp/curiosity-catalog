@@ -67,6 +67,7 @@ def test_private_material_is_not_in_the_public_surface() -> None:
         "private-02.invalid",
         "private-05.invalid",
         "private-11.invalid",
+        "private-08.invalid",
         "marker_01",
         "marker_02",
     )
