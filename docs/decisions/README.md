@@ -41,3 +41,4 @@ Routine fixes and documentation changes do not need one.
 | [0008](0008-collection-scoped-variable-names.md) | Collection-scoped variable names, moved family by family | accepted |
 | [0009](0009-capabilities-in-one-role.md) | Capabilities in one role, selected by a variable | accepted |
 | [0010](0010-native-defaults-with-a-carried-over-old-name.md) | Native defaults with a carried-over old name | accepted |
+| [0011](0011-host_02-display-chain.md) | The host_02 8K display chain: one design, its weak link and its staged remedy | proposed |
