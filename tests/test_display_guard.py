@@ -738,13 +738,24 @@ def test_scripts_are_executable_and_valid() -> None:
     subprocess.run(["sh", "-n", str(HELPER)], check=True)
 
 
-def test_deskmeet_profile_pin_and_console_video_agree_on_output_and_size() -> None:
-    # ADR 0012: X runs the CVT-RB1 8K30 pin; the console keeps the TV's own CTA
-    # 8K60 (VIC 199), because the kernel video= argument cannot name a custom
-    # timing. Output and resolution still agree; only the refresh differs.
-    profile = DEFAULTS["workstation_hardware_profiles"]["deskmeet-b760"]
+def test_console_pin_and_guard_cannot_disagree_on_any_profile() -> None:
+    # catalog#225: the boot video= pin must never name a different output, size
+    # or refresh than the guard holds. The deskmeet-b760 screen has no console
+    # pin at all (the CVT-RB1 8K30 user modeline has no video= equal), so the
+    # check is vacuous there and the guard's 8K30 mode is pinned on its own.
+    profiles = DEFAULTS["workstation_hardware_profiles"]
+    for name, other in profiles.items():
+        if "console_video" not in other:
+            continue
+        connector, mode = other["console_video"].split(":")
+        size, rate = mode.split("@")
+        guard = other.get("display_guard")
+        assert guard is not None, name
+        assert (connector, size, int(rate)) == (guard["output"], guard["mode"], guard["rate"]), name
+    profile = profiles["deskmeet-b760"]
     pin = profile["display_guard"]
-    assert profile["console_video"] == f"{pin['output']}:{pin['mode']}@60"
+    assert "console_video" not in profile
+    assert (pin["output"], pin["mode"], pin["rate"]) == ("DP-4", "7680x4320", 30)
     assert profile["display_outputs"][0] == pin["output"]
     assert pin["lane_count"] == 4 and pin["tv_host"]
     for name, other in DEFAULTS["workstation_hardware_profiles"].items():
@@ -1078,7 +1089,7 @@ def test_deskmeet_pins_8k30_cvt_rb1_on_dp4() -> None:
     assert float(clock) * 1e6 * 24 < 25.92e9
     # ... and 10 bpc does not, so i915 settles on 8 bpc for it, never 6
     assert float(clock) * 1e6 * 30 > 25.92e9
-    assert profile["console_video"] == "DP-4:7680x4320@60"
+    assert "console_video" not in profile  # catalog#225: no console pin on the 8K30 screen
     adr = (ROOT / "docs/decisions/0012-host_02-8k-low-refresh.md").read_text()
     assert RB1_MODELINE in adr
 

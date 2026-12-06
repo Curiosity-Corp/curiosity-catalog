@@ -182,8 +182,11 @@ the A380's DP-4 at 7680x4320@60 with DSC (RGB 4:4:4); the StarTech/VL605 PCON
 cable on DP-3 (8K30 only) is the fallback.
 
 **Kernel mode (`workstation_console_video`, `tasks/console-video.yml`).** The profile key
-`console_video: "DP-4:7680x4320@60"` (derived variable `workstation_console_video`,
-empty by default) installs `/etc/default/grub.d/92-curiosity-console-video.cfg`:
+`console_video` (derived variable `workstation_console_video`, empty by default)
+installs `/etc/default/grub.d/92-curiosity-console-video.cfg`. deskmeet-b760 sets
+no `console_video` (catalog#225): the screen stays at the proven 8K30 mode, and
+no `video=` value can equal its CVT-RB1 user modeline. A profile that does set it
+gets a line such as:
 
 ```sh
 GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT:+$GRUB_CMDLINE_LINUX_DEFAULT }video=DP-4:7680x4320@60"
@@ -202,9 +205,10 @@ fallback cable only offers VIC 194-196, 8K24-30 at 1188 MHz).
 blanking (`R`) or custom timings make this TV show "mode not supported" at 8K.
 
 Since [decision 0012](decisions/0012-host_02-8k-low-refresh.md), X on DP-4 runs
-an 8K30 CVT-RB1 modeline (RGB 8 bpc, no DSC). The console stays at the CTA 8K60
-mode, so a VT switch into or out of X is a modeset. Whether the TV accepts
-that non-CTA timing at all is what the decision's live test checks first.
+an 8K30 CVT-RB1 modeline (RGB 8 bpc, no DSC). The console has no pin
+(catalog#225), so it comes up at the firmware's own mode and a VT switch into or
+out of X is a modeset. The console pin and `display_guard` must not disagree on
+output, size or refresh; a test in `tests/test_display_guard.py` checks this.
 
 **Readable font.** The profile's `console_tuning` mapping turns on this task
 group with `Uni3-Terminus32x16.psf.gz` (16x32 cells, 512 glyphs, 480x135
@@ -218,9 +222,9 @@ A reboot applies the new command line. To roll back:
 sudo rm /etc/default/grub.d/92-curiosity-console-video.cfg && sudo update-grub && reboot
 ```
 
-(The role would reinstall the drop-in on its next run while the profile key is
-set; remove `console_video` from the profile or override it with `""` to make the
-removal permanent.)
+(The role would reinstall the drop-in on its next run while a profile sets
+`console_video`; remove the key from that profile or override it with `""` to make
+the removal permanent.)
 
 ## Documented only: the kernel command-line option
 

@@ -1118,7 +1118,7 @@ invalid conf stops it rather than leave it acting on the old one), and the role
 restarts the service in the same run when the program, the pin or the units
 change, not from an end-of-play handler. When a panel cannot hold the top mode on its
 cable and port, pin the best mode it holds with the profile's `mode` and
-`rate` (and `console_video` to match): a stable picture outranks the top mode. `tv_mac` makes it find the TV by MAC when DHCP moves it (the TV went from
+`rate` (no `console_video` pin: catalog#225): a stable picture outranks the top mode. `tv_mac` makes it find the TV by MAC when DHCP moves it (the TV went from
 `.250` to `.5`). Read the result with
 `journalctl -u curiosity-display-guard -u 'curiosity-display-guard@*'`. The watch service also runs one `startup` check whenever X first answers (boot, greeter to session, X restart): `assessed reason=startup`.
 

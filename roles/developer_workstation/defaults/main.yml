@@ -2602,17 +2602,15 @@ workstation_hardware_profiles:
     # wins whenever it is connected and DP-3 (8K30) is the fallback.
     display_outputs:
       - DP-4
-    # Every VT comes up at the TV's own CTA 8K60 mode (VIC 199, from the EDID,
-    # 2376 MHz) on DP-4. X runs the 8K30 CVT-RB1 pin below (ADR 0012), so a VT
-    # switch modesets between the two. The kernel video= argument takes only a
-    # mode the EDID lists, so never put reduced blanking or custom timings here.
-    # The DP-3 fallback cable only offers 8K30 (VIC 194-196).
-    console_video: "DP-4:7680x4320@60"
+    # No console_video here (catalog#225): the screen stays at the proven 8K30
+    # CVT-RB1 mode (ADR 0012). The kernel video= argument cannot name that user
+    # modeline, and the CTA 8K30 timing never trained through the DP-4 converter
+    # (catalog#194), so a boot pin could only disagree with the guard.
     # Keeps DP-4 at exactly this mode through TV standby/wake, suspend, DPMS,
     # link loss and VT switches (curiosity-display-guard). tv_host is the TV's
     # LAN address: its PowerState off -> on edge is the wake signal, because
     # the active cable keeps the DP link trained while the TV sleeps and the
-    # kernel logs nothing when it wakes. Keep in step with workstation_console_video.
+    # kernel logs nothing when it wakes. No console pin is set here (catalog#225).
     #
     # Pinned at 7680x4320@30 with the CVT-RB1 modeline (1030.25 MHz, RGB 8 bpc
     # = 24.73 Gbps, 95.4% of HBR3 x4, no DSC; HDMI FRL 32G), per
