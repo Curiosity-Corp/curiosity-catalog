@@ -277,7 +277,18 @@ verified-downloads-vendors:
     - when: on_success
   image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
   timeout: 45m
+  variables:
+    VENDOR_DOWNLOAD_CACHE: "$CI_PROJECT_DIR/.ci-vendor-downloads"
+  cache:
+    key:
+      prefix: verified-downloads-vendors
+      files:
+        - tests/test_verified_download_vendors.py
+        - roles/developer_workstation/tasks/verified-download.yml
+    paths:
+      - .ci-vendor-downloads/
   script:
+    - python -m pytest -q tests/test_vendor_ci_cache.py
     - python -m pytest -v --durations=0 tests/test_verified_download_vendors.py
 
 # catalog#29: the opt-in workspace git credential helper
