@@ -85,6 +85,9 @@ build_ignore:
   - ansible.cfg
   - ci
   - okto-allowlist.yaml
+  # Repo-only agent instructions for working in this repository (catalog#226). Not
+  # collection content; collection-contents.yml does not allow it.
+  - CLAUDE.md
   - renovate.json
   # Outputs of the collection, collection-verify and collection-install jobs.
   - collection-report.md
