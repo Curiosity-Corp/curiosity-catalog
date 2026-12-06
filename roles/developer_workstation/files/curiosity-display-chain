@@ -330,7 +330,8 @@ def write_state(snapshot: dict[str, object]) -> None:
     history = STATE / "history.jsonl"
     if history.exists() and history.stat().st_size > HISTORY_MAX_BYTES:
         os.replace(history, STATE / "history.jsonl.1")
-    record = {k: snapshot[k] for k in ("time", "output", "trigger", "status", "summary")}
+    # dpms is the per-sample DPMS the proof judges dropouts by (catalog#222).
+    record = {k: snapshot[k] for k in ("time", "output", "trigger", "status", "dpms", "summary")}
     with open(history, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, sort_keys=True) + "\n")
     os.chmod(history, 0o644)

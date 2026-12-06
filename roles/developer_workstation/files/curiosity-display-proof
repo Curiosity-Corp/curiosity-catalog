@@ -157,6 +157,22 @@ def episodes(events: list[Event]) -> list[dict[str, Any]]:
     return out
 
 
+def link_evidence(day_records: list[dict[str, Any]]) -> dict[str, int]:
+    """Read-only DP-4 link status for the day's samples. It is evidence for the
+    note, never a verdict input: a lost lane lock is already a dropout when the
+    screen is on, and alignment or symbol errors alone do not fail the proof."""
+    out = {"samples": 0, "not_aligned": 0, "symbol_errors": 0}
+    for rec in day_records:
+        summary = rec.get("summary") or {}
+        out["samples"] += 1
+        if summary.get("aligned") is False:
+            out["not_aligned"] += 1
+        errs = summary.get("symbol_errors_since_last") or []
+        if isinstance(errs, list):
+            out["symbol_errors"] += sum(e for e in errs if isinstance(e, int) and not isinstance(e, bool))
+    return out
+
+
 def verdict(guard: list[GuardLine], records: list[dict[str, Any]], today: dt.date,
             tz: dt.tzinfo, need: int = 3) -> dict[str, Any]:
     events = dropouts(guard, records)
@@ -167,6 +183,11 @@ def verdict(guard: list[GuardLine], records: list[dict[str, Any]], today: dt.dat
         start = dt.datetime.combine(day, dt.time(0), tz)
         end = start + dt.timedelta(days=1)
         todays = [e for e in events if start <= e.when < end]
+        link_day = []
+        for rec in records:
+            when = _ts(str(rec.get("time", "")))
+            if when is not None and start <= when < end:
+                link_day.append(rec)
         tv_on = [g for g in guard if start <= g.when < end
                  and re.match(r"tv power state=on previous=(?!on\b)", g.text)]
         days.append({
@@ -175,20 +196,28 @@ def verdict(guard: list[GuardLine], records: list[dict[str, Any]], today: dt.dat
             "dropouts": len(todays),
             "tv_on_cycles": len(tv_on),
             "episodes": episodes(todays),
+            "link": link_evidence(link_day),
         })
     passed = all(d["covered"] and d["dropouts"] == 0 for d in days)
     return {"pass": passed, "need": need, "days": days}
 
 
+def link_cell(link: dict[str, int] | None) -> str:
+    if not link or not link["samples"]:
+        return "no samples"
+    return f"samples {link['samples']}; not aligned {link['not_aligned']}; symbol errors {link['symbol_errors']}"
+
+
 def note_body(result: dict[str, Any], host: str) -> str:
     state = "GREEN" if result["pass"] else "RED"
-    rows = ["| day | covered | TV power-on cycles | picture dropouts (screen on) | episodes |",
-            "|---|---|---|---|---|"]
+    rows = ["| day | covered | TV power-on cycles | picture dropouts (screen on) | episodes "
+            "| DP-4 link (read-only) |",
+            "|---|---|---|---|---|---|"]
     for d in result["days"]:
         eps = "; ".join(f"{e['start'][11:19]} x{e['count']} ({','.join(e['kinds'])})"
                         for e in d["episodes"][:8]) or "-"
         rows.append(f"| {d['day']} | {'yes' if d['covered'] else 'no'} | {d.get('tv_on_cycles', '-')} "
-                    f"| {d['dropouts']} | {eps} |")
+                    f"| {d['dropouts']} | {eps} | {link_cell(d.get('link'))} |")
     return (f"**{PROG} on {host}: {state}** - last {result['need']} days, picture dropouts "
             "while the screen is on (DPMS On): BROKEN guard verdicts, guard output-off "
             "repairs and DP link-down samples.\n\n" + "\n".join(rows) +

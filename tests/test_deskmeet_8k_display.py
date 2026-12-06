@@ -726,36 +726,33 @@ def _grub_cmdline_after(dropin: str, earlier: str | None) -> str:
         return result.stdout
 
 
-def test_only_the_deskmeet_b760_profile_sets_console_video_and_tuning() -> None:
+def test_only_the_deskmeet_b760_profile_sets_console_tuning_and_no_console_pin() -> None:
+    # Admiral ruling on catalog#225: the screen stays at the proven 8K30 CVT-RB1
+    # mode (ADR 0012), so the boot console pin is dropped on deskmeet-b760.
     deskmeet = PROFILES["deskmeet-b760"]
-    assert deskmeet["console_video"] == CONSOLE_VIDEO_VALUE
-    assert CONSOLE_VIDEO_RE.match(deskmeet["console_video"])
+    assert "console_video" not in deskmeet
     tuning = deskmeet["console_tuning"]
     assert tuning["font"] == "Uni3-Terminus32x16.psf.gz"
     assert tuning["ttys"] == list(range(1, 10))
     for name, profile in PROFILES.items():
+        assert "console_video" not in profile, name
         if name != "deskmeet-b760":
-            assert "console_video" not in profile, name
             assert "console_tuning" not in profile, name
 
 
-def test_console_video_is_a_cta_8k_mode_on_the_8k60_output() -> None:
-    # CTA-861 defines 7680x4320 (16:9) only at these rates (VIC 194-201); the
-    # TV's EDID on DP-4 lists VIC 199 (60 Hz, 2376 MHz). 8K30 (VIC 196) never
-    # trained through the DP-4 converter (catalog#194). Anything else would be a
-    # custom timing, which the TV rejects ("mode not supported").
-    connector, mode = CONSOLE_VIDEO_VALUE.split(":")
-    size, rate = mode.split("@")
-    assert connector == "DP-4"
-    assert size == "7680x4320"
-    assert int(rate) in {24, 25, 30, 48, 50, 60, 100, 120}
-    assert int(rate) == 60
-    # The console output is the one the display helper prefers.
-    assert PROFILES["deskmeet-b760"]["display_outputs"][0] == connector
+def test_no_console_pin_is_set_on_the_8k30_screen() -> None:
+    # The kernel video= argument cannot name the CVT-RB1 user modeline, and the
+    # CTA 8K30 timing never trained through the DP-4 converter (catalog#194), so
+    # no console pin can agree with the guard's 8K30 mode.
+    deskmeet = PROFILES["deskmeet-b760"]
+    pin = deskmeet["display_guard"]
+    assert (pin["output"], pin["mode"], pin["rate"]) == ("DP-4", "7680x4320", 30)
+    assert deskmeet["display_outputs"][0] == pin["output"]
+    assert _derived("workstation_console_video", PROFILES, "deskmeet-b760") == ""
 
 
 def test_console_video_and_tuning_are_derived_and_default_off() -> None:
-    assert _derived("workstation_console_video", PROFILES, "deskmeet-b760") == CONSOLE_VIDEO_VALUE
+    assert _derived("workstation_console_video", PROFILES, "deskmeet-b760") == ""
     assert _derived("workstation_console_tuning_enabled", PROFILES, "deskmeet-b760") == "True"
     assert _derived("workstation_console_tuning_font", PROFILES, "deskmeet-b760") == "Uni3-Terminus32x16.psf.gz"
     assert _derived("workstation_console_tuning_ttys", PROFILES, "deskmeet-b760") == "[1, 2, 3, 4, 5, 6, 7, 8, 9]"

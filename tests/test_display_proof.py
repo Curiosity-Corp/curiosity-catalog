@@ -188,3 +188,32 @@ def test_the_service_takes_the_api_url_from_the_inventory() -> None:
     service = SERVICE.read_text()
     assert "workstation_display_proof_gitlab_api" in service
     assert "private_09" not in (SCRIPT.read_text() + service).lower()
+
+
+def _sample(when: str, **summary: object) -> dict:
+    return {"time": when, "output": "DP-4", "status": "connected", "dpms": "On",
+            "summary": {"lane_lock": "LLLL", **summary}}
+
+
+def test_the_link_line_reports_alignment_and_symbol_errors_without_changing_the_verdict() -> None:
+    tz = dt.timezone(dt.timedelta(hours=-5))
+    today = dt.date(2026, 12, 5)
+    guard = [g("2026-12-01T00:00:00-05:00", "watching output=DP-4")]
+    records = [_sample("2026-12-04T10:00:00-05:00", aligned=False, symbol_errors_since_last=[3, 0, 0, 0]),
+               _sample("2026-12-04T10:10:00-05:00", aligned=True, symbol_errors_since_last=[0, 0, 0, 0])]
+    result = proof.verdict(proof.parse_guard(guard), records, today=today, tz=tz, need=3)
+    # Link evidence is read-only: no lane lock lost, so the day is still clean.
+    assert result["pass"] is True
+    day = next(d for d in result["days"] if d["day"] == "2026-12-04")
+    assert day["link"] == {"samples": 2, "not_aligned": 1, "symbol_errors": 3}
+    assert all(d["link"] == {"samples": 0, "not_aligned": 0, "symbol_errors": 0}
+               for d in result["days"] if d["day"] != "2026-12-04")
+    body = proof.note_body(result, "host_02")
+    assert "DP-4 link" in body and "not aligned 1" in body and "symbol errors 3" in body
+
+
+def test_a_missing_summary_counts_as_no_link_evidence() -> None:
+    tz = dt.timezone(dt.timedelta(hours=-5))
+    records = [{"time": "2026-12-04T10:00:00-05:00", "status": "connected", "dpms": "On"}]
+    result = proof.verdict([], records, today=dt.date(2026, 12, 5), tz=tz, need=1)
+    assert result["days"][0]["link"] == {"samples": 1, "not_aligned": 0, "symbol_errors": 0}
