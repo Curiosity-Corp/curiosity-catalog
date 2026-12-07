@@ -30,6 +30,7 @@ def test_filter_args_carry_inputs_and_drop_paths():
         paths_file="/scratch/drop-paths.txt",
         replace_file="/scratch/replace.txt",
         mailmap_file="/scratch/mailmap.txt",
+        message_file="/scratch/message.txt",
     )
     assert args[:2] == ["git", "filter-repo"]
     assert "--paths-from-file" in args and "/scratch/drop-paths.txt" in args
@@ -39,8 +40,13 @@ def test_filter_args_carry_inputs_and_drop_paths():
 
 
 def test_filter_args_never_include_a_force_or_push_flag():
-    args = run.filter_repo_args("/s/p", "/s/r", "/s/m")
+    args = run.filter_repo_args("/s/p", "/s/r", "/s/m", "/s/msg")
     assert "--force" not in args and "push" not in args
+
+
+def test_filter_args_rewrite_commit_messages_too():
+    args = run.filter_repo_args("/s/p", "/s/r", "/s/m", "/s/msg")
+    assert "--replace-message" in args and "/s/msg" in args
 
 
 def test_decide_pushes_only_when_all_zero_and_target_empty():

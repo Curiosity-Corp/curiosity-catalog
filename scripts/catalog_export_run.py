@@ -14,14 +14,19 @@ def ship_refs(refs):
     return [ref for ref in refs if ref.startswith(SHIPPED_PREFIXES)]
 
 
-def filter_repo_args(paths_file, replace_file, mailmap_file):
-    """Arguments for git filter-repo in the scratch clone. No push, no force."""
+def filter_repo_args(paths_file, replace_file, mailmap_file, message_file):
+    """Arguments for git filter-repo in the scratch clone. No push, no force.
+
+    message_file rewrites commit messages and tag messages, which carry the same
+    private strings as blobs (trailers, subjects, host names).
+    """
     return [
         "git",
         "filter-repo",
         "--paths-from-file", paths_file,
         "--invert-paths",
         "--replace-text", replace_file,
+        "--replace-message", message_file,
         "--mailmap", mailmap_file,
     ]
 
