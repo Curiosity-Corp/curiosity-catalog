@@ -73,11 +73,15 @@ PLAY_BUDGET = 480
 CLAUDE_PLAY_BUDGET = 1800
 
 
+def _vendor_cache(tmp_path: Path) -> Path:
+    return Path(os.environ.get("VENDOR_DOWNLOAD_CACHE", str(tmp_path / "cache")))
+
+
 def _cached(directory: Path, prefix: str) -> Path:
     found = [path for path in directory.iterdir() if path.name.startswith(prefix)]
-    assert len(found) == 1, f"expected one verified {prefix} in {directory}: {found}"
-    assert SHA256_SUFFIX.search(found[0].name), found[0].name
-    return found[0]
+    assert found, f"expected a verified {prefix} in {directory}"
+    assert all(SHA256_SUFFIX.search(path.name) for path in found), found
+    return max(found, key=lambda path: path.stat().st_mtime_ns)
 
 
 @dataclass(frozen=True)
@@ -144,9 +148,9 @@ def _latest_tag_from_redirect(repository: str) -> str:
 
 def test_kubectl_resolves_and_verifies(tmp_path: Path) -> None:
     tasks = role_tasks(TASKS / "kubernetes.yml", "Resolve latest kubectl release", "Download and verify latest kubectl")
-    result = run_playbook(tmp_path, tasks, {}, timeout=PLAY_BUDGET, stall=STALL, endpoint="dl.k8s.io")
+    result = run_playbook(tmp_path, tasks, {"workstation_update_artifact_cache_dir": str(_vendor_cache(tmp_path))}, timeout=PLAY_BUDGET, stall=STALL, endpoint="dl.k8s.io")
     assert result.returncode == 0, output(result)
-    binary = _cached(tmp_path / "cache", "kubectl-v")
+    binary = _cached(_vendor_cache(tmp_path), "kubectl-v")
     assert binary.stat().st_mode & 0o777 == 0o755
 
 
@@ -154,11 +158,11 @@ def test_helm_resolves_and_verifies(tmp_path: Path) -> None:
     tag = _latest_tag_from_redirect("helm/helm")
     tasks = role_tasks(TASKS / "kubernetes.yml", "Download and verify latest Helm")
     result = run_playbook(
-        tmp_path, tasks, {"latest_github_releases": {"helm": {"tag_name": tag}}},
+        tmp_path, tasks, {"latest_github_releases": {"helm": {"tag_name": tag}}, "workstation_update_artifact_cache_dir": str(_vendor_cache(tmp_path))},
         timeout=PLAY_BUDGET, stall=STALL, endpoint="get.helm.sh",
     )
     assert result.returncode == 0, output(result)
-    _cached(tmp_path / "cache", f"helm-{tag}-linux-amd64.tar.gz")
+    _cached(_vendor_cache(tmp_path), f"helm-{tag}-linux-amd64.tar.gz")
 
 
 def test_go_resolves_and_verifies(tmp_path: Path) -> None:
@@ -173,9 +177,9 @@ def test_go_resolves_and_verifies(tmp_path: Path) -> None:
         [task["name"] for task in tasks].index("Set Go update state") + 1,
         {"name": "Download regardless of an installed Go", "ansible.builtin.set_fact": {"go_needs_update": True}},
     )
-    result = run_playbook(tmp_path, tasks, {}, timeout=PLAY_BUDGET, stall=STALL, endpoint="go.dev")
+    result = run_playbook(tmp_path, tasks, {"workstation_update_artifact_cache_dir": str(_vendor_cache(tmp_path))}, timeout=PLAY_BUDGET, stall=STALL, endpoint="go.dev")
     assert result.returncode == 0, output(result)
-    _cached(tmp_path / "cache", "go")
+    _cached(_vendor_cache(tmp_path), "go")
 
 
 def test_codex_installer_resolves_and_verifies(tmp_path: Path) -> None:
