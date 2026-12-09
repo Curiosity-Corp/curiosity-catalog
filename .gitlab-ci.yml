@@ -8,7 +8,7 @@ include:
 # Same images and tags, no credentials, and Renovate still tracks the tag.
 # Each image is also pinned by digest; Renovate proposes digest and tag bumps
 # as merge requests (catalog#22, docs/ci-toolchain.md).
-image: public.ecr.aws/docker/library/python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+image: public.ecr.aws/docker/library/python:3.15-slim@sha256:41ffdbb4535cfbbf0217721cee1e491b961b3e72f2bd53b5504317a11f3ad381
 
 stages:
   - prepare
@@ -204,7 +204,7 @@ quickstarts:
 # this throwaway container; the non-root runner cannot apt-get the package.
 # Merge requests only: main does not change the example without one.
 cloud-init-schema:
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   stage: test
   variables:
     CLOUD_INIT_VERSION: "26.2"
@@ -225,7 +225,7 @@ cloud-init-schema:
 # The full python image ships curl; the slim one does not, and the shared
 # runner is non-root, so it cannot apt-get it.
 resume-standin:
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   stage: test
   rules:
     - *t1_skip
@@ -260,7 +260,7 @@ verified-downloads:
   rules:
     - *t1_skip
     - when: on_success
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   timeout: 15m
   script:
     - >-
@@ -275,7 +275,7 @@ verified-downloads-vendors:
   rules:
     - *t1_skip
     - when: on_success
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   timeout: 45m
   variables:
     VENDOR_DOWNLOAD_CACHE: "$CI_PROJECT_DIR/.ci-vendor-downloads"
@@ -304,7 +304,7 @@ workspace-helper:
   rules:
     - *t1_skip
     - when: on_success
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   script:
     - python -m pytest -q tests/test_workspace_credential_helper.py
 
@@ -398,7 +398,7 @@ debian13-vm-run:
   # Stays on 3.13, the system Python of Debian 13: trixie's python3-apt ships
   # apt_pkg built for CPython 3.13 only, and this job stands in for a Debian 13
   # laptop. renovate.json holds every -trixie tag at 3.13 (catalog#184).
-  image: public.ecr.aws/docker/library/python:3.13-trixie@sha256:def32d6e9780cf554d693678b68fa7f93c44e667c053cc1332d6407cce4ea902
+  image: public.ecr.aws/docker/library/python:3.13-trixie@sha256:80f8a540be36b8fb1251fea043e42ce01539c45232e5d7b032d79f9b0dcb3efc
   tags:
     - cpu-heavy
   # Under TCG the first full apply alone took about two hours (job 3209499).
@@ -439,7 +439,7 @@ quickstart-check-preview:
   # Stays on 3.13, the system Python of Debian 13: trixie's python3-apt ships
   # apt_pkg built for CPython 3.13 only, and this job stands in for a Debian 13
   # laptop. renovate.json holds every -trixie tag at 3.13 (catalog#184).
-  image: public.ecr.aws/docker/library/python:3.13-trixie@sha256:def32d6e9780cf554d693678b68fa7f93c44e667c053cc1332d6407cce4ea902
+  image: public.ecr.aws/docker/library/python:3.13-trixie@sha256:80f8a540be36b8fb1251fea043e42ce01539c45232e5d7b032d79f9b0dcb3efc
   script:
     - scripts/quickstart_check_preview.sh
   artifacts:
@@ -675,7 +675,7 @@ platform-evidence:
 # full python image has git; building needs no collections.
 collection:
   extends: .python_tools
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   stage: package
   rules:
     - *t1_skip
@@ -1005,7 +1005,7 @@ secret_hygiene:
 # The binary is the pinned release, checked against its SHA-256 before use.
 gitleaks:
   stage: security
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   rules:
     - *t1_skip
     - when: on_success
@@ -1076,7 +1076,7 @@ gitleaks:
 # full result.
 dependency-scan:
   stage: security
-  image: public.ecr.aws/docker/library/python:3.15@sha256:011aa1ec1331c5ebb4a68eb52c64fe5c8d086f3cd7c2b3ea059cf73e17a7a054
+  image: public.ecr.aws/docker/library/python:3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
   rules:
     - *t1_skip
     - when: on_success
