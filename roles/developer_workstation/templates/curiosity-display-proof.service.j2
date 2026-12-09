@@ -13,7 +13,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/curiosity-display-proof --days 3 --post --token-file {{ workstation_display_proof_token_file | default('/etc/curiosity/display-proof-gitlab-token') }}{% if workstation_display_proof_gitlab_api | default('') %} --api {{ workstation_display_proof_gitlab_api }}{% endif %}
+ExecStart=/usr/local/sbin/curiosity-display-proof --days 3 --post --token-file {{ workstation_display_proof_token_file | default('/etc/curiosity/display-proof-gitlab-token') }}{% if workstation_display_proof_gitlab_api | default('') %} --api {{ workstation_display_proof_gitlab_api }}{% endif %}{{ '' }}
 # Exit 1 is a red verdict, already logged and posted, not a unit failure.
 SuccessExitStatus=1
 SyslogIdentifier=curiosity-display-proof
