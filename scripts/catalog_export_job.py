@@ -318,13 +318,15 @@ def scan_export(target: pathlib.Path, refs: list[str], sanitiser: san.Sanitiser,
 
 # ---------------------------------------------------------------- push
 
-def api(method: str, path: str, **fields: str) -> dict | list:
-    cmd = ["glab", "api", "--method", method, path]
+def api(method: str, endpoint: str, /, **fields: str) -> dict | list:
+    """One GitLab API call through glab. The endpoint is positional only, so a
+    request field may be called anything, `path` and `name` included."""
+    cmd = ["glab", "api", "--method", method, endpoint]
     for key, value in fields.items():
         cmd += ["--raw-field", f"{key}={value}"]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
-        raise JobError(f"GitLab API {method} {path} failed: {proc.stderr.strip()[-300:]}")
+        raise JobError(f"GitLab API {method} {endpoint} failed: {proc.stderr.strip()[-300:]}")
     return json.loads(proc.stdout) if proc.stdout.strip() else {}
 
 
@@ -473,6 +475,11 @@ def main(argv: list[str] | None = None) -> int:
     action, reason = run.decide(counts, target_refs)
     report["decision"] = {"action": action if opts.push else "dry-run", "reason": reason}
 
+    def write_report() -> None:
+        (work / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True))
+
+    write_report()  # the gate counts are on disk even when the push step stops
+
     if opts.push and action == "push":
         step("create the private project and push once")
         if project_refs(f"{GROUP}/{opts.project}") is None:
@@ -485,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         report["pushed"] = {"project_id": project["id"], "path": project["path_with_namespace"], "pipeline_id": pipeline.get("id")}
 
     shutil.rmtree(src)
-    (work / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True))
+    write_report()
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0 if not any(counts.values()) and (action == "push" or not opts.push) else 2
 
