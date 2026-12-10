@@ -26,24 +26,10 @@ criteria and test guidance, and none of them needs private infrastructure.
   with a reason, rewrites it so it is workable, or asks the reporter. Record the
   date in the monthly evidence file ([template](../evidence/monthly-template.md)).
 
-## The backlog on 2026-11-04
+## Where the backlog lives
 
-| Issue | Task | Kind | State on 2026-11-29 |
-| --- | --- | --- | --- |
-| [#127](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/127) | Constraints-file example for the Python research profile | good first issue, docs | closed |
-| [#128](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/128) | Troubleshooting page for the commonest failures | good first issue, docs | closed |
-| [#129](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/129) | Common keyboard layout examples, checked by tests | good first issue, accessibility | closed |
-| [#130](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/130) | Researcher glossary | good first issue, docs | closed |
-| [#131](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/131) | Elapsed time in the maintenance summary | good first issue, observability | closed |
-| [#132](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/132) | Test an interrupted update and the recovery run | help wanted, testing | closed |
-| [#133](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/133) | Decide whether large downloads should be resumable | help wanted, design | closed |
-| [#134](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/134) | Record the Python research profile on a second Ubuntu LTS | help wanted, compatibility | open |
-| [#135](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/135) | Follow the laptop quickstart on Debian 13 and record what breaks | help wanted, compatibility | closed |
-| [#136](https://git.private-09.invalid/Curiosity-Corp/catalog/-/issues/136) | Propose opt-in assistive technology packages | help wanted, accessibility | open |
+This public copy has no public issue tracker, so it publishes no issue list
+and no issue links. Scoped tasks are tracked by the maintainers and offered
+to contributors directly. The rules above (labels, shape, the ten-issue
+minimum, replies and credit) apply to whichever tracker the maintainers use.
 
-By 2026-11-29 contributors had finished eight of the ten, so fewer than ten
-scoped issues are open and new ones are owed (catalog#47). Other labelled issues
-still open include the VM and cloud-init examples (#30), the laptop and VM
-quickstarts (#12, #11), Molecule scenarios (#13), assistive technology testing
-(#38) and thin-client examples (#8). The table is a snapshot; the issue tracker
-is the source of truth, filtered by the two labels.

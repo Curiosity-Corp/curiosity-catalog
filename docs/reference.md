@@ -89,7 +89,6 @@ Select tags with `--tags` or exclude them with `--skip-tags`. A task carries a t
 | `firefox` | supported | 1 | `minimal-desktop.yml` |  |  |
 | `firewall` | supported | 1 | `main.yml` | `desktop`, `thin-client`, `byod-kiosk` | UFW firewall. |
 | `fleetd` | supported | 1 | `main.yml` |  |  |
-| `private_03` | supported | 8 | `main.yml`, `minimal-desktop.yml` | `desktop`, `thin-client`, `byod-kiosk` |  |
 | `fonts` | supported | 10 | `main.yml`, `managed-updates.yml` | `desktop`, `workspace` |  |
 | `git` | supported | 2 | `main.yml` | `workspace` |  |
 | `grub` | supported | 3 | `main.yml` | `desktop`, `thin-client`, `byod-kiosk` |  |
@@ -133,6 +132,7 @@ Select tags with `--tags` or exclude them with `--skip-tags`. A task carries a t
 | `pinned-vt` | supported | 1 | `minimal-desktop.yml` |  |  |
 | `pointer-accel` | supported | 1 | `main.yml` | `desktop`, `thin-client`, `byod-kiosk` |  |
 | `preflight` | supported | 4 | `main.yml` |  |  |
+| `private_03` | supported | 8 | `main.yml`, `minimal-desktop.yml` | `desktop`, `thin-client`, `byod-kiosk` |  |
 | `pro-mimic` | supported | 9 | `main.yml`, `pro-mimic.yml` | `desktop`, `thin-client`, `byod-kiosk` | Free equivalents of Ubuntu Pro hardening. |
 | `profile-cleanup` | supported | 1 | `main.yml` | `desktop`, `thin-client`, `byod-kiosk` |  |
 | `provenance` | supported | 8 | `main.yml` | `desktop`, `workspace` |  |
@@ -273,7 +273,6 @@ Variables marked experimental, internal or private-hook. Do not depend on intern
 | `workstation_coder_deployment_url` | `developer_workstation` | private-hook |
 | `workstation_custom_ca_certificates` | `developer_workstation` | private-hook |
 | `workstation_failed_sweep_webhook_url` | `developer_workstation` | private-hook |
-| `workstation_private_03_screenlock_install_url` | `developer_workstation` | private-hook |
 | `workstation_hhtest_authorized_keys` | `developer_workstation` | private-hook |
 | `workstation_hypersystem_desktop_catalog_headers` | `developer_workstation` | private-hook |
 | `workstation_hypersystem_desktop_catalog_src` | `developer_workstation` | private-hook |
@@ -289,6 +288,7 @@ Variables marked experimental, internal or private-hook. Do not depend on intern
 | `workstation_kiosk_target_url` | `developer_workstation` | private-hook |
 | `workstation_missionctl_install_url` | `developer_workstation` | private-hook |
 | `workstation_pia_login_file` | `developer_workstation` | private-hook |
+| `workstation_private_03_screenlock_install_url` | `developer_workstation` | private-hook |
 | `workstation_qwen_provider_base_url` | `developer_workstation` | private-hook |
 | `workstation_qwen_provider_enabled` | `developer_workstation` | private-hook |
 | `workstation_qwen_provider_model` | `developer_workstation` | private-hook |
@@ -652,7 +652,7 @@ Variables marked experimental, internal or private-hook. Do not depend on intern
 | `workstation_minimal_desktop_lightdm_minimum_vt` | int | `8` |  | supported | boot | (undocumented) |
 | `workstation_minimal_desktop_lightdm_vtswitch_wrapper` | bool | `false` |  | supported | boot | (undocumented) |
 | `workstation_minimal_desktop_lightdm_remove_dropins` | list | `[]` |  | supported | boot | (undocumented) |
-| `workstation_minimal_desktop_lightdm_restart_sec` | int | `10` |  | supported | boot | lightdm.service ships Restart=always with no delay, so an X server that dies at start (SIGBUS in the greeter's first paint, host_04 2026-10-29) was relaunched every ~3 s: ~20 logind greeter sessions and PAM stacks a minute, a modeset of the real display each time, and the system bus pushed to (...) |
+| `workstation_minimal_desktop_lightdm_restart_sec` | int | `10` |  | supported | boot | lightdm.service ships Restart=always with no delay, so an X server that dies at start (SIGBUS in the greeter's first paint, host_04 2026-10-29) was relaunched every ~3 s: ~20 logind greeter sessions and PAM stacks a minute, a modeset of the real display each time, and the system bus pushed to its (...) |
 | `workstation_minimal_desktop_lightdm_start_limit_interval_sec` | int | `600` |  | supported | boot | (undocumented) |
 | `workstation_minimal_desktop_lightdm_start_limit_burst` | int | `10` |  | supported | boot | (undocumented) |
 | `workstation_minimal_desktop_pinned_vt_sessions` | list | `[]` |  | supported |  | Per-user graphical sessions pinned to a virtual terminal below workstation_minimal_desktop_lightdm_minimum_vt. Each item is {user, vt}. The user must be listed in workstation_dev_users. The VT's getty prefills the user name (the password is still required) and the login shell starts X on that VT. |
