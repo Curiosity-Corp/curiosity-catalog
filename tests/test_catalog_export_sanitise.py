@@ -30,6 +30,16 @@ LITERALS = {
 PUBLIC_IPV4 = {"1.1.1.1": "public resolver documented in a guide"}
 
 
+def mail(local, domain="mailhost.com"):
+    return "@".join((local, domain))
+
+
+# Values the export replaces are put together at run time. Written out, the export job would replace them in the
+# public copy of this file and the tests there would check nothing (test_export_job_config holds this).
+PERSONAL = mail("first.last")
+PUBLIC_A, PUBLIC_B = (".".join(("45", "33", "12", last)) for last in "89")
+
+
 def sanitiser(kept_emails=None):
     return san.Sanitiser(LITERALS, TLDS, PUBLIC_IPV4, kept_emails or {})
 
@@ -63,7 +73,7 @@ def test_escaped_domains_and_bare_labels_share_the_domain_placeholder():
 
 
 def test_placeholders_do_not_depend_on_the_order_values_were_seen():
-    a, b = "x quuxhost7 wibblenet 203.0.113.5 203.0.113.3", "y 203.0.113.3 wibblenet 203.0.113.5 quuxhost7"
+    a, b = f"x quuxhost7 wibblenet {PUBLIC_A} {PUBLIC_B}", f"y {PUBLIC_B} wibblenet {PUBLIC_A} quuxhost7"
     sa, sb = learned(a), learned(b)
     sa.clean(""), sb.clean("")
     assert sa.plan.literals == sb.plan.literals and sa.plan.ipv4 == sb.plan.ipv4
@@ -87,16 +97,16 @@ def test_extra_names_from_identities_are_replaced():
 @pytest.mark.parametrize(
     ("address", "verdict"),
     (
-        ("user-24@example.invalid", "replace"),
-        ("user-01@example.invalid", "replace"),
+        (mail("ops", "zorblat.org"), "replace"),
+        (mail("ops", "git.zorblat.org"), "replace"),
         ("someone@example.org", "synthetic"),
         ("someone@host.example", "synthetic"),
         ("someone@corp.invalid", "synthetic"),
         ("getty@tty1.service", "code"),
         ("noreply@vendor.com", "service"),
         ("renovate[bot]@vendor.com", "service"),
-        ("user-28@example.invalid", "replace"),
-        ("user-21@example.invalid", "replace"),
+        (mail("123+handle", "users.noreply.github.com"), "replace"),
+        (PERSONAL, "replace"),
     ),
 )
 def test_email_classification(address, verdict):
@@ -105,17 +115,17 @@ def test_email_classification(address, verdict):
 
 
 def test_a_classified_email_is_kept_by_its_hash_only():
-    kept = {san.literal_hash("user-34@example.invalid"): "upstream licence notice, published by its author"}
+    kept = {san.literal_hash(mail("author", "upstream.dev")): "upstream licence notice, published by its author"}
     assert sanitiser(kept).emails.classify("author", "upstream.dev") == "classified"
 
 
 def test_personal_emails_are_replaced_consistently():
-    text = "a user-21@example.invalid b user-21@example.invalid c user-19@example.invalid"
+    text = f"a {PERSONAL} b {mail('First.Last')} c {mail('other')}"
     out = learned(text).clean(text)
     assert "mailhost" not in out
     first = learned(text).plan
     first.finalize()
-    same = first.emails["user-21@example.invalid"]
+    same = first.emails[PERSONAL]
     assert out.count(same) == 2 and len(set(first.emails.values())) == 2
 
 
@@ -132,7 +142,7 @@ def test_personal_emails_are_replaced_consistently():
         ('"pkg": "1:4.5.6.7"', "version"),
         ("Agent/145.0.7.9 Safe", "version"),
         ("mdns 224.0.0.251:5353", "non-public"),
-        ("addr 203.0.113.5", "replace"),
+        (f"addr {PUBLIC_A}", "replace"),
         ("addr 999.1.1.1", "not-an-address"),
     ),
 )
@@ -149,7 +159,7 @@ def test_dotted_longer_versions_are_not_addresses():
 
 
 def test_public_addresses_become_documentation_addresses():
-    text = "home 203.0.113.5 exit 203.0.113.3 dns 1.1.1.1 lan 10.0.0.2 again 203.0.113.5"
+    text = f"home {PUBLIC_A} exit {PUBLIC_B} dns 1.1.1.1 lan 10.0.0.2 again {PUBLIC_A}"
     out = learned(text).clean(text)
     assert "45.33" not in out
     words = out.split()
@@ -168,7 +178,7 @@ def test_unclassified_secret_becomes_a_low_entropy_placeholder_of_the_same_lengt
 
 
 def test_scan_counts_only_and_reads_zero_after_clean():
-    text = "x user-21@example.invalid 203.0.113.5 quuxhost7 zorblat.org"
+    text = f"x {PERSONAL} {PUBLIC_A} quuxhost7 zorblat.org"
     s = learned(text)
     before = s.scan(text)
     assert before == {"email": 1, "ipv4": 1, "literal:host": 1, "literal:domain": 1}

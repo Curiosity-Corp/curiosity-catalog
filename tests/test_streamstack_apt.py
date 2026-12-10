@@ -91,10 +91,31 @@ def test_the_repository_url_is_empty_until_a_host_names_the_gitlab_server() -> N
             == "https://gitlab.example.org/api/v4/projects/2122/packages/generic/streamstack-apt/stable")
 
 
+# The public copy (docs/decisions/0013) carries the export job's literal gate. Its vendored files and rendered units
+# have private names replaced, so their content digests differ from the snapshot's; everything else must still match.
+PUBLIC_COPY = (ROOT / "ci" / "export-literal-gate.tsv").exists()
+
+
+def _without_content_digests(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _without_content_digests(v) for k, v in value.items() if not k.endswith("_sha256")}
+    if isinstance(value, list):
+        return [_without_content_digests(v) for v in value]
+    return value
+
+
 def test_the_vendored_plan_is_byte_for_byte_the_one_before_the_switch() -> None:
     # The snapshot was taken from tasks/streamstack.yml and streamstack-framing.yml as they were before catalog#183.
     # Any change to what a vendored host receives (a path, a module argument, a file's bytes, a rendered unit) fails.
-    assert json.loads(json.dumps(plan("vendored"))) == json.loads(GOLDEN.read_text())
+    current, golden = json.loads(json.dumps(plan("vendored"))), json.loads(GOLDEN.read_text())
+    if PUBLIC_COPY:
+        current, golden = _without_content_digests(current), _without_content_digests(golden)
+    assert current == golden
+
+
+def test_content_digests_are_the_only_thing_the_public_copy_leaves_out() -> None:
+    entry = {"name": "n", "args": {"copy": {"dest": "/x", "src_sha256": "a"}}, "items": [{"rendered_sha256": "b", "mode": "0644"}]}
+    assert _without_content_digests([entry]) == [{"name": "n", "args": {"copy": {"dest": "/x"}}, "items": [{"mode": "0644"}]}]
 
 
 def test_the_apt_plan_differs_from_the_vendored_one() -> None:

@@ -265,6 +265,30 @@ def render_gate(hashes: dict[str, str]) -> str:
     return "\n".join(lines) + "\n"
 
 
+# Files the repository generates from its own sources and checks in CI. A
+# replaced name can change a generated file (docs/reference.md sorts its rows
+# by name), so the job runs the repository's own generator on the exported
+# tree: (file, command, directory the command runs in).
+GENERATED = (
+    ("docs/reference.md", ("cargo", "run", "--locked", "--quiet", "--", "reference", "--root", ".."), "tools"),
+)
+
+
+def regenerate(tree: pathlib.Path, work: pathlib.Path) -> list[str]:
+    """Run each generator in the exported tree; return the generated files."""
+    env = {**os.environ, "CARGO_TARGET_DIR": str(work / "cargo-target")}
+    for path, command, cwd in GENERATED:
+        try:
+            proc = subprocess.run(list(command), cwd=tree / cwd, env=env, capture_output=True, text=True)
+        except FileNotFoundError as err:
+            raise JobError(f"the generator of {path} needs {command[0]} on PATH: {err}") from err
+        if proc.returncode != 0:
+            raise JobError(f"the generator of {path} failed: {proc.stderr.strip()[-300:]}")
+        if not (tree / path).is_file():
+            raise JobError(f"the generator of {path} did not write it")
+    return [path for path, _command, _cwd in GENERATED]
+
+
 def final_commit(target: pathlib.Path, work: pathlib.Path, gate: dict[str, str], date: str) -> None:
     tree = work / "final"
     if tree.exists():
@@ -273,7 +297,7 @@ def final_commit(target: pathlib.Path, work: pathlib.Path, gate: dict[str, str],
     doc = tree / BACKLOG_DOC
     doc.write_text(public_backlog(doc.read_text()))
     (tree / GATE_FILE).write_text(render_gate(gate))
-    git("add", BACKLOG_DOC, GATE_FILE, cwd=tree)
+    git("add", BACKLOG_DOC, GATE_FILE, *regenerate(tree, work), cwd=tree)
     env = {
         **os.environ,
         "GIT_AUTHOR_NAME": EXPORT_IDENTITY[0], "GIT_AUTHOR_EMAIL": EXPORT_IDENTITY[1],
@@ -281,10 +305,11 @@ def final_commit(target: pathlib.Path, work: pathlib.Path, gate: dict[str, str],
         "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date,
     }
     message = (
-        "export: public backlog doc and literal gate\n\n"
+        "export: public backlog doc, literal gate and generated files\n\n"
         "Added by the export job (docs/decisions/0013): the backlog doc carries no\n"
-        "issue tracker links, and ci/export-literal-gate.tsv holds the salted hashes\n"
-        "that tests/test_export_literal_gate.py checks.\n"
+        "issue tracker links, ci/export-literal-gate.tsv holds the salted hashes\n"
+        "that tests/test_export_literal_gate.py checks, and the generated reference\n"
+        "is rebuilt from this tree by the repository's own generator.\n"
     )
     proc = subprocess.run(["git", "commit", "--quiet", "--no-gpg-sign", "-m", message], cwd=tree, env=env, capture_output=True)
     if proc.returncode != 0:
@@ -454,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
     filter_repo(src, target, refs, rewriter)
     report["rewrite"] = dict(sorted(rewriter.counts.items()))
 
-    step("final commit: public backlog doc and literal gate")
+    step("final commit: public backlog doc, literal gate and generated files")
     gate = dict(inputs["literals"])
     gate.update({san.literal_hash(n.casefold()): "name" for n in names})
     gate.update({san.literal_hash(e): "email" for e in plan.emails})
