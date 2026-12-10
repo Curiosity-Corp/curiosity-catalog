@@ -78,6 +78,26 @@ could repeat it, and each still failed a gate.
    needs a new decision, never a force-push. Changes made on the copy come back here by MR first
    (0001), so this project stays the history of record.
 
+## Safety impact
+
+Nothing changes on any machine the role manages: no task, default or variable
+changes, and `export/` is left out of the collection. The job runs only by
+hand from a maintainer's checkout. Without `--push` it writes a local report
+and touches no remote. With `--push` it creates one private project and pushes
+to it once, and refuses a project that already has refs, so it cannot
+overwrite anything. What could go wrong is a missed private value in the copy;
+the three gates must read zero first, and the copy stays private until its
+owner decides otherwise. To turn it off, do not run it.
+
+## Alternatives considered
+
+- Rewrite this project in place and force-push: rejected in the history audit;
+  merge request refs, clones and the mirror keep the old objects.
+- Build the copy by hand with `--replace-text` files: tried twice and rejected;
+  it was not repeatable and put plaintext lists on disk.
+- Squash to one commit: loses authorship and blame, and still needs the same
+  gates on the tree.
+
 ## Consequences
 
 - The private lists, their plaintext and the reasons stay out of every note,
