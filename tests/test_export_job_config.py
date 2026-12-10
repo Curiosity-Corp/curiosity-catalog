@@ -8,6 +8,7 @@ here; the fixtures are synthetic.
 from __future__ import annotations
 
 import importlib.util
+import json
 import pathlib
 import re
 import sys
@@ -114,3 +115,48 @@ def test_not_names_are_public_words_never_listed_literals() -> None:
     literals = san.load_literals(EXPORT / "literals.tsv")
     for word in san.load_reasoned(EXPORT / "not-names.tsv", "word"):
         assert san.literal_hash(word) not in literals
+
+
+class _Done:
+    def __init__(self, stdout: str) -> None:
+        self.returncode, self.stdout, self.stderr = 0, stdout, ""
+
+
+def _stub_glab(monkeypatch, visibility: str) -> list[list[str]]:
+    calls: list[list[str]] = []
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(cmd)
+        body = {"id": 7} if cmd[3] == "GET" else {"id": 99, "visibility": visibility}
+        return _Done(json.dumps(body))
+
+    monkeypatch.setattr(job.subprocess, "run", fake_run)
+    return calls
+
+
+def test_create_project_asks_for_a_private_project_in_the_group(monkeypatch) -> None:
+    calls = _stub_glab(monkeypatch, "private")
+    assert job.create_project("catalog-copy")["id"] == 99
+    post = calls[-1]
+    assert post[:5] == ["glab", "api", "--method", "POST", "projects"]
+    fields = dict(f.split("=", 1) for f in post[6::2])
+    assert fields["path"] == fields["name"] == "catalog-copy"
+    assert fields["namespace_id"] == "7" and fields["visibility"] == "private"
+    assert {fields[k] for k in ("issues_access_level", "wiki_access_level", "snippets_access_level")} == {"disabled"}
+
+
+def test_create_project_stops_when_the_project_is_not_private(monkeypatch) -> None:
+    _stub_glab(monkeypatch, "internal")
+    with pytest.raises(job.JobError):
+        job.create_project("catalog-copy")
+
+
+def test_push_sends_the_refs_once_without_ci_then_starts_one_pipeline(monkeypatch, tmp_path) -> None:
+    pushed: list[tuple] = []
+    monkeypatch.setattr(job, "git", lambda *args, **kwargs: pushed.append(args) or b"")
+    calls = _stub_glab(monkeypatch, "private")
+    job.push(tmp_path, {"id": 99, "ssh_url_to_repo": "git@host.example:g/p.git"}, ["refs/heads/main", "refs/tags/v0.1.0"])
+    assert len(pushed) == 1 and pushed[0][0] == "push" and "ci.skip" in pushed[0]
+    assert not any(arg.startswith(("-f", "--force", "+")) for arg in pushed[0])
+    assert pushed[0][-2:] == ("refs/heads/main:refs/heads/main", "refs/tags/v0.1.0:refs/tags/v0.1.0")
+    assert calls == [["glab", "api", "--method", "POST", "projects/99/pipeline", "--raw-field", "ref=main"]]
