@@ -37,10 +37,11 @@ onyx-large-themerc (roles/developer_workstation/files/minimal-desktop/)
   own source code.
 
 rc.xml (roles/developer_workstation/files/minimal-desktop/)
-  An Openbox configuration that may start from Openbox's stock rc.xml, so it is
-  distributed under the GNU General Public License version 2 or later
-  (LICENSES/GPL-2.0-or-later.txt) until its authorship is recorded. The file is
-  its own source code.
+  An Openbox configuration recorded as derived from Openbox 3.6.1's stock rc.xml
+  (105 of its 246 distinct lines also occur there), copyright 2004-2011 the
+  Openbox authors, so it is distributed under the GNU General Public License
+  version 2 or later (LICENSES/GPL-2.0-or-later.txt). The file is its own
+  source code.
 
 i915-pcon-frl-444.patch (roles/developer_workstation/files/i915-pcon-frl-444/)
   A patch to drivers/gpu/drm/i915/display/intel_dp.c of the Linux kernel.

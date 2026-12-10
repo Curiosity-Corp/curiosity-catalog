@@ -1,4 +1,15 @@
 #!/usr/bin/python3
+# SPDX-FileCopyrightText: Curiosity Research Corporation
+# SPDX-License-Identifier: Apache-2.0
+#
+# Provenance (catalog#168): ported into this collection from the
+# private_01 workstation (git commit 2e94e2f names the porter). The original author is not
+# recorded in the file or in git, and their consent to Apache-2.0 is not on
+# record yet. Until it is, this licence is the porter's offer, THIRD_PARTY.md
+# keeps the entry as needs-review, and nothing here claims the author agreed.
+# When the author confirms, replace this note with a line that starts "Consent:"
+# and names the author, the date and where it is written down, then mark the
+# entry resolved.
 """Move the focused Openbox window into one of the AI workspace zones.
 
 `openbox-zone <zone>` snaps the window into the zone. `openbox-zone toggle
