@@ -239,14 +239,16 @@ Curiosity-Redistribution = "GPLv3: keep the copyright and licence notice in the 
 [[annotations]]
 path = "roles/developer_workstation/files/teams.py"
 precedence = "override"
-SPDX-FileCopyrightText = "Curiosity Research Corporation"
+SPDX-FileCopyrightText = [
+  "2022 Damien Tardy-Panis <damien.dev@tardypad.me> (code adapted from wee_most.py)",
+  "2026 Curiosity Research Corporation",
+]
 SPDX-License-Identifier = "GPL-3.0-only"
-Curiosity-Kind = "first-party"
-Curiosity-Source = "written for this collection (SCRIPT_AUTHOR curiosity-corp); its header says it follows the patterns of wee_most.py and marks it GPL3"
+Curiosity-Kind = "derived"
+Curiosity-Source = "written for this collection (SCRIPT_AUTHOR curiosity-corp) with code adapted from roles/developer_workstation/files/wee_most.py, i.e. wee-most 0.3.0, https://git.sr.ht/~tardypad/wee-most: its request queue, response buffering, server config discovery and buffer helpers (catalog#167, tests/test_teams_provenance.py)"
 Curiosity-Version = "0.1.0 (SCRIPT_VERSION)"
-Curiosity-Provenance = "needs-review"
-Curiosity-Redistribution = "GPLv3 as marked: ship LICENSES/GPL-3.0-only.txt; the file is its own source. Ships because tasks/weechat.yml installs it (optional chat profile, off by default)."
-Curiosity-Follow-Up = "catalog#167"
+Curiosity-Provenance = "resolved"
+Curiosity-Redistribution = "GPLv3, for good: adapted GPLv3 code cannot be relicensed. Keep both copyright lines and the licence notice in the file, ship LICENSES/GPL-3.0-only.txt, say the file was modified (its header and NOTICE do) and keep the source available (the file is its own source). Ships because tasks/weechat.yml installs it (optional chat profile, off by default)."
 
 [[annotations]]
 path = "roles/developer_workstation/files/minimal-desktop/onyx-large-themerc"
