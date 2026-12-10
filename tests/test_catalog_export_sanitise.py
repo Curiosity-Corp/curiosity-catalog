@@ -260,3 +260,11 @@ def test_placeholders_of_identifiers_stay_valid_python():
     out = learned(text).clean(text)
     ast.parse(out)
     assert "quuxhost7" not in out and "zorblat" not in out
+
+
+def test_checkout_files_skip_git_and_ci_state_but_keep_content_dot_dirs(tmp_path):
+    for rel in (".git/config", ".ci-venv/lib/x.py", ".gitlab/ci.yml", ".gitlab-ci.yml", "tests/a.py"):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x")
+    assert san.checkout_files(tmp_path) == [".gitlab-ci.yml", ".gitlab/ci.yml", "tests/a.py"]

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
-import subprocess
 import sys
 
 import pytest
@@ -29,8 +28,7 @@ pytestmark = pytest.mark.skipif(not GATE.exists(), reason="only the public copy 
 
 
 def _tracked() -> list[str]:
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
-    return [p for p in out.decode().split("\0") if p and p != "ci/export-literal-gate.tsv"]
+    return [p for p in san.checkout_files(ROOT) if p != "ci/export-literal-gate.tsv"]
 
 
 def test_the_gate_is_hashes_only() -> None:

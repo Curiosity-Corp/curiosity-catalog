@@ -431,3 +431,26 @@ def _image_blocks(data: bytes) -> list[tuple[str, int, int]]:
         spans.append(("", i, len(data)))
         return spans
     return [("", 0, len(data))]
+
+
+# Top-level directories of a checkout that hold repository content although
+# they start with a dot. Every other top-level dot directory is git's own or a
+# CI job's (.ci-venv, .ci-collections, ...), never content.
+CONTENT_DOT_DIRS = frozenset({".github", ".gitlab"})
+
+
+def checkout_files(root):
+    """Content files of a checkout, as root-relative POSIX paths.
+
+    A walk rather than `git ls-files`: the CI test images carry no git.
+    """
+    root = pathlib.Path(root)
+    found = []
+    for path in root.rglob("*"):
+        rel = path.relative_to(root)
+        top = rel.parts[0]
+        if top.startswith(".") and top not in CONTENT_DOT_DIRS and len(rel.parts) > 1:
+            continue
+        if path.is_file() and not path.is_symlink():
+            found.append(rel.as_posix())
+    return sorted(found)

@@ -10,7 +10,6 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 import re
-import subprocess
 import sys
 import tomllib
 
@@ -37,8 +36,7 @@ needs_inputs = pytest.mark.skipif(not EXPORT.is_dir(), reason="the public copy c
 
 
 def _tracked() -> set[str]:
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
-    return {p for p in out.decode().split("\0") if p}
+    return set(san.checkout_files(ROOT))
 
 
 def test_history_config_extends_the_ci_config_and_only_adds_path_allowlists() -> None:
