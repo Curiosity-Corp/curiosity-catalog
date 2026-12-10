@@ -271,7 +271,7 @@ SPDX-FileCopyrightText = [
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
 Curiosity-Kind = "derived"
-Curiosity-Source = "recorded as derived from Openbox's stock /etc/xdg/openbox/rc.xml (catalog#168): written against the Openbox 3.4 rc schema, and 105 of its 246 distinct lines also occur in the 3.6.1 stock file, so the stock file's terms are taken to apply. Rewriting it from the schema alone is a later option, not a requirement"
+Curiosity-Source = "recorded as derived from Openbox's stock /etc/xdg/openbox/rc.xml (catalog#168): written against the Openbox 3.4 rc schema, and 105 of its 246 distinct lines also occur in Openbox 3.6.1's stock file, so the stock file's terms are taken to apply. Rewriting it from the schema alone is a later option, not a requirement"
 Curiosity-Version = "compared with Openbox 3.6.1"
 Curiosity-Provenance = "resolved"
 Curiosity-Redistribution = "GPLv2+: keep the Openbox attribution (NOTICE) and ship LICENSES/GPL-2.0-or-later.txt; the file is its own source. Ships because tasks/minimal-desktop-openbox.yml deploys it."
