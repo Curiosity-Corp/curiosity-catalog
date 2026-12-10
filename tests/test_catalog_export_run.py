@@ -13,40 +13,33 @@ run = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(run)
 
 
-def test_ship_refs_keeps_branches_and_tags_only():
+def test_ship_refs_keeps_main_and_release_tags_only():
+    # overview#12 note 755357: work branches, and any branch name carrying a
+    # handle or an internal name, never leave the scratch clone.
     refs = [
         "refs/heads/main",
         "refs/heads/feature/x",
-        "refs/tags/v1",
+        "refs/heads/wip/handle-thing",
+        "refs/tags/v0.1.0",
+        "refs/tags/v1.2.3-rc.1",
+        "refs/tags/scratch-tag",
         "refs/merge-requests/12/head",
         "refs/pipelines/99",
         "refs/keep-around/abc",
     ]
-    assert run.ship_refs(refs) == ["refs/heads/main", "refs/heads/feature/x", "refs/tags/v1"]
+    assert run.ship_refs(refs) == ["refs/heads/main", "refs/tags/v0.1.0", "refs/tags/v1.2.3-rc.1"]
 
 
-def test_filter_args_carry_inputs_and_drop_paths():
-    args = run.filter_repo_args(
-        paths_file="/scratch/drop-paths.txt",
-        replace_file="/scratch/replace.txt",
-        mailmap_file="/scratch/mailmap.txt",
-        message_file="/scratch/message.txt",
-    )
-    assert args[:2] == ["git", "filter-repo"]
-    assert "--paths-from-file" in args and "/scratch/drop-paths.txt" in args
-    assert "--replace-text" in args and "/scratch/replace.txt" in args
-    assert "--mailmap" in args and "/scratch/mailmap.txt" in args
-    assert "--invert-paths" in args
+def test_filter_options_read_the_mirror_and_write_a_separate_repository():
+    opts = run.filter_repo_options("/s/src.git", "/s/export.git", ["refs/heads/main", "refs/tags/v0.1.0"])
+    assert opts[opts.index("--source") + 1] == "/s/src.git"
+    assert opts[opts.index("--target") + 1] == "/s/export.git"
+    assert opts[opts.index("--refs") + 1 :][:2] == ["refs/heads/main", "refs/tags/v0.1.0"]
 
 
-def test_filter_args_never_include_a_force_or_push_flag():
-    args = run.filter_repo_args("/s/p", "/s/r", "/s/m", "/s/msg")
-    assert "--force" not in args and "push" not in args
-
-
-def test_filter_args_rewrite_commit_messages_too():
-    args = run.filter_repo_args("/s/p", "/s/r", "/s/m", "/s/msg")
-    assert "--replace-message" in args and "/s/msg" in args
+def test_filter_options_never_force_or_push():
+    opts = run.filter_repo_options("/s/a", "/s/b", ["refs/heads/main"])
+    assert "--force" not in opts and "-f" not in opts and "push" not in opts
 
 
 def test_decide_pushes_only_when_all_zero_and_target_empty():

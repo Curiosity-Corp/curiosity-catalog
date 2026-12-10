@@ -71,13 +71,31 @@ def test_onboarding_path_is_ordered_and_ends_with_a_recorded_decision() -> None:
     assert "decision record" in text.split("**Propose**")[1]
 
 
+# The public copy made by the export job (docs/decisions/0013) has no issue
+# tracker: the job rewrites the backlog section and adds the literal gate file,
+# whose presence marks the copy. The source keeps its linked backlog.
+PUBLIC_COPY = (ROOT / "ci" / "export-literal-gate.tsv").exists()
+
+
+def test_backlog_rules_are_published() -> None:
+    text = read(COMMUNITY / "good-first-issues.md")
+    for needle in ("good first issue", "help wanted", "7-day", "Monthly stale review", "Credit"):
+        assert needle in text, needle
+
+
+@pytest.mark.skipif(PUBLIC_COPY, reason="the public copy publishes no issue links")
 def test_backlog_lists_at_least_ten_open_scoped_issues_with_valid_links() -> None:
     text = read(COMMUNITY / "good-first-issues.md")
     numbers = re.findall(r"\| \[#(\d+)\]\(https://git\.private-09\.invalid/Curiosity-Corp/catalog/-/issues/(\d+)\)", text)
     assert len(numbers) >= 10
     assert all(a == b for a, b in numbers) and len({a for a, _ in numbers}) == len(numbers)
-    for needle in ("good first issue", "help wanted", "7-day", "Monthly stale review", "Credit"):
-        assert needle in text, needle
+
+
+@pytest.mark.skipif(not PUBLIC_COPY, reason="only the public copy drops the issue links")
+def test_public_copy_backlog_publishes_no_issue_links() -> None:
+    text = read(COMMUNITY / "good-first-issues.md")
+    assert not re.search(r"/-/issues/\d+", text)
+    assert "no public issue tracker" in " ".join(text.split())
 
 
 def test_good_first_template_has_the_sections_the_backlog_promises() -> None:
