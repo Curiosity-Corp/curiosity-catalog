@@ -21,10 +21,12 @@ wee_most.py (roles/developer_workstation/files/wee_most.py)
   token login. The file is its own source code.
 
 teams.py (roles/developer_workstation/files/teams.py)
-  Microsoft Teams client for WeeChat, written for this collection after the
-  patterns of wee_most.py and marked GPL3. Distributed under the GNU General
-  Public License version 3 (LICENSES/GPL-3.0-only.txt). The file is its own
-  source code.
+  Microsoft Teams client for WeeChat, written for this collection by Curiosity
+  Research Corporation with code adapted from wee_most.py above (its request
+  queue, response buffering, server config discovery and buffer helpers).
+  Copyright (c) 2022 Damien Tardy-Panis <damien.dev@tardypad.me> for the
+  adapted code. Released under the GNU General Public License version 3
+  (LICENSES/GPL-3.0-only.txt). The file is its own source code.
 
 onyx-large-themerc (roles/developer_workstation/files/minimal-desktop/)
   Based on the Onyx theme from Openbox 3.6.1, copyright 2003-2011 Dana

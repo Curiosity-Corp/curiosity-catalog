@@ -1,6 +1,9 @@
 # teams.py - Microsoft Teams integration for WeeChat via Microsoft Graph API
 # Uses device code flow with delegated permissions for multi-tenant support
-# Follows the patterns established by wee_most.py (Mattermost plugin)
+# Code adapted from wee_most.py (Mattermost plugin, wee-most 0.3.0): its request
+# queue, response buffering, server config discovery and buffer helpers.
+# Changed by Curiosity Research Corporation for Microsoft Teams via Graph API.
+# SPDX-FileCopyrightText: 2022 Damien Tardy-Panis <damien.dev@tardypad.me>
 # SPDX-FileCopyrightText: 2026 Curiosity Research Corporation
 # SPDX-License-Identifier: GPL-3.0-only
 

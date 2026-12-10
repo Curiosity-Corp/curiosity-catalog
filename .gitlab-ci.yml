@@ -495,6 +495,7 @@ policy:
       tests/test_module_tmpdir.py tests/test_variable_names.py tests/test_capabilities.py
       tests/test_aide_scope.py tests/test_apt_fail_fast.py tests/test_ci_draft_lane.py tests/test_release_evidence.py tests/test_supply_chain_scans.py
       tests/test_catalog_export.py tests/test_catalog_export_run.py tests/test_catalog_export_sanitise.py tests/test_export_job_config.py tests/test_export_literal_gate.py
+      tests/test_teams_provenance.py
 
 # catalog#185: prove roles/developer_workstation/files/aide/zz_workstation_excludes
 # with the distribution's own AIDE, as security.yml requires. The script

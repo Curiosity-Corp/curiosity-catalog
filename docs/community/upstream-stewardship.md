@@ -10,7 +10,7 @@ contacting an upstream project is a decision for a maintainer.
 | Item | Where | License | Local change? | Upstream status |
 | --- | --- | --- | --- | --- |
 | `wee_most.py` | `roles/developer_workstation/files/wee_most.py` | GPLv3 | Described in `THIRD_PARTY.md` as "based on" upstream `wee-most`; the difference from upstream has **not been measured** | Not reviewed |
-| `teams.py` | `roles/developer_workstation/files/teams.py` | GPLv3 | Written after `wee_most.py`'s patterns; authorship being recorded (#167) | Not reviewed |
+| `teams.py` | `roles/developer_workstation/files/teams.py` | GPLv3 | Written for this collection with code adapted from `wee_most.py`; recorded as derived (#167) | Not applicable: no upstream of its own |
 | Openbox Onyx theme | `roles/developer_workstation/files/minimal-desktop/onyx-large-themerc` | GPL-2.0-or-later | Padding changed; the change is generic to large-text use | Not reviewed |
 | Openbox `rc.xml`, `openbox-zone` | `roles/developer_workstation/files/minimal-desktop/` | GPL-2.0-or-later (assumed), Apache-2.0 (assumed) | Authorship being recorded (#168) | Not reviewed |
 | i915 PCON patch | `roles/developer_workstation/files/i915-pcon-frl-444/i915-pcon-frl-444.patch` | MIT (Intel file header) | A kernel patch; base version being recorded (#169) | Not reviewed |

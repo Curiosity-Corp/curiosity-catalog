@@ -15,7 +15,7 @@ Inventory reviewed: 2026-11-26, against StreamStack 0.0.32.
 | File | Source, version | Licence | Redistribution | Provenance |
 | --- | --- | --- | --- | --- |
 | `roles/developer_workstation/files/wee_most.py` | [wee-most](https://git.sr.ht/~tardypad/wee-most) 0.3.0, locally patched (upstream commit not recorded) | GPL-3.0-only | keep its notice, ship the GPLv3 text, say it was modified (NOTICE); it is its own source | resolved |
-| `roles/developer_workstation/files/teams.py` | written for this collection after wee_most.py's patterns, 0.1.0 | GPL-3.0-only (as marked) | ship the GPLv3 text; it is its own source | needs review, #167 |
+| `roles/developer_workstation/files/teams.py` | written for this collection with code adapted from wee_most.py (wee-most 0.3.0), 0.1.0 | GPL-3.0-only | keep both copyright notices, ship the GPLv3 text, say it was modified (NOTICE); it is its own source | resolved |
 | `roles/developer_workstation/files/minimal-desktop/onyx-large-themerc` | Openbox 3.6.1 Onyx theme, padding changed | GPL-2.0-or-later | keep the attribution and change note (NOTICE), ship the GPLv2 text | resolved |
 | `roles/developer_workstation/files/minimal-desktop/rc.xml` | written against the Openbox 3.4 rc schema; overlaps the 3.6.1 stock file | GPL-2.0-or-later (assumed) | ship the GPLv2 text | needs review, #168 |
 | `roles/developer_workstation/files/minimal-desktop/openbox-zone` | ported from the private_01 workstation | Apache-2.0 (assumed) | with the collection | needs review, #168 |
