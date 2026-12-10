@@ -63,6 +63,9 @@ could repeat it, and each still failed a gate.
    change proposed on the first candidate's !1) and stores the literal gate as
    hashes in `ci/export-literal-gate.tsv`, which
    `tests/test_export_literal_gate.py` checks on every pipeline of the copy.
+   It also rebuilds the generated reference (`docs/reference.md`) with the
+   repository's own generator, because a replaced name changes the order of
+   its rows; the job needs `cargo` for that.
 6. **Push once, to a fresh private project.** The job creates the project
    through the API (private; issues, wiki and snippets off), refuses one that
    already has refs, pushes `main` and the tags once with `ci.skip`, then

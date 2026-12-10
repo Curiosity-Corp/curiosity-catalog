@@ -1,7 +1,7 @@
 """Native Claude Code for accounts that are not desktop users (workstation_claude_native_users).
 
 A person who works on a host over ssh only (Curiosity-Corp/catalog-internal#34:
-name_09 on host_03) needs the same managed native Claude Code as a workstation_dev_users
+robin on host_03) needs the same managed native Claude Code as a workstation_dev_users
 account, but none of the desktop: a workstation_dev_users entry also gets the screen lock,
 which refuses an account with no password. workstation_claude_native_users feeds those
 accounts through the one per-user task file, claude-code-user.yml.
@@ -53,25 +53,25 @@ def _valid(workstation_claude_native_users: object) -> bool:
     return all(env.compile_expression(cond)(workstation_claude_native_users=workstation_claude_native_users) for cond in that)
 
 
-name_08 = {"name": "name_08", "home": "/home/name_08"}
-name_09 = {"name": "name_09", "home": "/home/name_09"}
+ALEX = {"name": "alex", "home": "/home/alex"}
+ROBIN = {"name": "robin", "home": "/home/robin"}
 
 
 def test_default_adds_no_account() -> None:
     defaults = yaml.safe_load((ROLE / "defaults/main.yml").read_text())
     assert defaults["workstation_claude_native_users"] == []
-    assert _loop([name_08], []) == [name_08]
+    assert _loop([ALEX], []) == [ALEX]
 
 
 def test_claude_only_accounts_go_through_the_same_per_user_task_file() -> None:
     include = _task("Keep a single native Claude Code install for every managed user")
     assert include["ansible.builtin.include_tasks"]["file"] == "claude-code-user.yml"
     assert include["loop_control"]["loop_var"] == "dw_user"
-    assert _loop([name_08], [name_09]) == [name_08, name_09]
+    assert _loop([ALEX], [ROBIN]) == [ALEX, ROBIN]
 
 
 def test_an_account_in_both_lists_is_converged_once() -> None:
-    assert _loop([name_08], [name_08, name_09]) == [name_08, name_09]
+    assert _loop([ALEX], [ALEX, ROBIN]) == [ALEX, ROBIN]
 
 
 def test_validation_runs_before_the_install_and_under_the_same_switch() -> None:
@@ -81,18 +81,18 @@ def test_validation_runs_before_the_install_and_under_the_same_switch() -> None:
     assert _task("Validate the Claude Code only accounts")["when"] == "workstation_claude_native_enabled | default(true)"
 
 
-@pytest.mark.parametrize("users", [[], [name_09], [name_08, name_09]])
+@pytest.mark.parametrize("users", [[], [ROBIN], [ALEX, ROBIN]])
 def test_well_formed_accounts_pass(users: list[dict]) -> None:
     assert _valid(users)
 
 
 @pytest.mark.parametrize("users", [
-    "name_09",
-    [{"name": "name_09"}],
-    [{"name": "name_09", "home": "/home/name_09"}],
-    [{"name": "name_09", "home": "home/name_09"}],
-    [{"name": "name_09", "home": "/home/../root"}],
-    [name_09, name_09],
+    "robin",
+    [{"name": "robin"}],
+    [{"name": "Robin", "home": "/home/robin"}],
+    [{"name": "robin", "home": "home/robin"}],
+    [{"name": "robin", "home": "/home/../root"}],
+    [ROBIN, ROBIN],
 ])
 def test_malformed_accounts_fail(users: object) -> None:
     assert not _valid(users)

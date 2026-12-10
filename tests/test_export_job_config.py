@@ -98,16 +98,35 @@ def test_the_gate_file_lists_categories_and_hashes_only() -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "email", "expected"),
+    ("name", "local", "expected"),
     (
-        ("Plonkett Zorb", "user-06@example.invalid", ["Plonkett", "Zorb"]),
-        ("ci bot", "user-21@example.invalid", ["first", "last"]),
-        ("Al", "user-40@example.invalid", []),
-        ("seat-plonkett", "user-17@example.invalid", ["plonkett"]),
+        ("Plonkett Zorb", "pz", ["Plonkett", "Zorb"]),
+        ("ci bot", "first.last", ["first", "last"]),
+        ("Al", "al", []),
+        ("seat-plonkett", "x", ["plonkett"]),
     ),
 )
-def test_personal_names_come_from_the_name_and_a_first_last_local_part(name, email, expected) -> None:
-    assert job.personal_names(name, email, {"seat"}) == expected
+def test_personal_names_come_from_the_name_and_a_first_last_local_part(name, local, expected) -> None:
+    # The address is joined here: written out, the export would replace it in the public copy of this file.
+    assert job.personal_names(name, "@".join((local, "mailhost.com")), {"seat"}) == expected
+
+
+EXPORT_TESTS = (
+    "tests/test_catalog_export_sanitise.py",
+    "tests/test_catalog_export_run.py",
+    "tests/test_export_job_config.py",
+    "tests/test_export_literal_gate.py",
+)
+
+
+@needs_inputs
+@pytest.mark.parametrize("path", EXPORT_TESTS)
+def test_the_export_leaves_its_own_tests_as_written(path) -> None:
+    # A value the export would replace, written into one of these tests, is rewritten in the public copy and the
+    # test then checks something else there. The first export showed it: such a value is put together at run time.
+    inputs = job.load_inputs(EXPORT)
+    sanitiser = san.Sanitiser(inputs["literals"], inputs["tlds"], inputs["public_ipv4"], inputs["kept_emails"])
+    assert not sanitiser.scan((ROOT / path).read_text())
 
 
 @needs_inputs
@@ -160,3 +179,42 @@ def test_push_sends_the_refs_once_without_ci_then_starts_one_pipeline(monkeypatc
     assert not any(arg.startswith(("-f", "--force", "+")) for arg in pushed[0])
     assert pushed[0][-2:] == ("refs/heads/main:refs/heads/main", "refs/tags/v0.1.0:refs/tags/v0.1.0")
     assert calls == [["glab", "api", "--method", "POST", "projects/99/pipeline", "--raw-field", "ref=main"]]
+
+
+class _Result:
+    def __init__(self, returncode: int) -> None:
+        self.returncode, self.stdout, self.stderr = returncode, "", "boom"
+
+
+def test_regenerate_runs_the_repository_generators_in_the_exported_tree(monkeypatch, tmp_path) -> None:
+    ran: list[tuple] = []
+
+    def fake_run(cmd, cwd, env, **_kwargs):
+        ran.append((tuple(cmd), cwd, env["CARGO_TARGET_DIR"]))
+        return _Result(0)
+
+    monkeypatch.setattr(job.subprocess, "run", fake_run)
+    tree, work = tmp_path / "tree", tmp_path / "work"
+    for path, _command, _cwd in job.GENERATED:
+        (tree / path).parent.mkdir(parents=True, exist_ok=True)
+        (tree / path).write_text("generated")
+    assert job.regenerate(tree, work) == [path for path, _c, _d in job.GENERATED]
+    assert [(c, d) for c, d, _t in ran] == [(command, tree / cwd) for _p, command, cwd in job.GENERATED]
+    assert all(not pathlib.Path(target).is_relative_to(tree) for _c, _d, target in ran)
+
+
+def test_generated_files_are_the_ones_ci_checks() -> None:
+    assert "docs/reference.md" in {path for path, _c, _d in job.GENERATED}
+    assert "reference --root .. --check" in (ROOT / ".gitlab-ci.yml").read_text()
+
+
+@pytest.mark.parametrize("failure", ("exit", "missing-tool", "no-output"))
+def test_regenerate_stops_the_job_when_a_generator_fails(monkeypatch, tmp_path, failure) -> None:
+    def fake_run(cmd, **_kwargs):
+        if failure == "missing-tool":
+            raise FileNotFoundError(cmd[0])
+        return _Result(1 if failure == "exit" else 0)
+
+    monkeypatch.setattr(job.subprocess, "run", fake_run)
+    with pytest.raises(job.JobError):
+        job.regenerate(tmp_path, tmp_path / "work")
