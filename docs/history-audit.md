@@ -161,10 +161,11 @@ no key, token, JWT or password-in-URL pattern.
   using, and the internal-DNS check takes its name from
   `PIA_VERIFY_INTERNAL_HOST` (reported as SKIP when unset, never as a pass).
 - `docs/pia-tunnel.md`: the internal vault host name is removed.
-- The vendored StreamStack `docs/call-apps.md`: the named person's address and
-  account details are removed.
+- The vendored StreamStack `docs/call-apps.md`: the named person's e-mail
+  address and account details are removed. It was an e-mail address, not a
+  street address.
 - `tests/test_public_contract.py`: the private-domain gate now also covers the
-  domain of that address, so it cannot come back into the role unnoticed.
+  domain of that e-mail address, so it cannot come back into the role unnoticed.
 
 ## Recommendation: history rewrite needed, as a sanitised new public project
 

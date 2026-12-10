@@ -43,3 +43,4 @@ Routine fixes and documentation changes do not need one.
 | [0010](0010-native-defaults-with-a-carried-over-old-name.md) | Native defaults with a carried-over old name | accepted |
 | [0011](0011-host_02-display-chain.md) | The host_02 8K display chain: one design, its weak link and its staged remedy | proposed |
 | [0012](0012-host_02-8k-low-refresh.md) | host_02 runs 8K at 30 Hz, full colour, 8 bpc and no DSC (CVT-RB1) | proposed |
+| [0013](0013-catalog-export-and-sync.md) | The public copy is built by one export job, gated at zero, and synced forward | proposed |

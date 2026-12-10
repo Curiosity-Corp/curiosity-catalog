@@ -1,0 +1,26 @@
+# gitleaks configuration for full-history scans of the export job
+# (scripts/catalog_export_job.py, docs/decisions/0013, catalog#229).
+#
+# It is ci/gitleaks.toml plus allowlists for paths that exist only in old
+# commits, never on main's tree; tests/test_export_job_config.py keeps it so.
+# The CI gitleaks job scans the tree and merge request commits with
+# ci/gitleaks.toml alone, so nothing here widens what CI accepts.
+
+title = "Curiosity Workstation secret scan, full history"
+
+[extend]
+path = "ci/gitleaks.toml"
+
+# The StreamStack subtree import (a squash commit) first carried StreamStack's
+# own test suite at the repository root before it moved under
+# roles/developer_workstation/files/streamstack/tests/, which ci/gitleaks.toml
+# already allows. Same synthetic stream keys and tokens (masking tests).
+[[allowlists]]
+description = "catalog#229: StreamStack's masking-test fixtures at their pre-move root paths, present only in the subtree import commit"
+paths = [
+  '''^tests/e2e/test_page_telemetry\.py$''',
+  '''^tests/test_console_stream\.py$''',
+  '''^tests/test_crash\.py$''',
+  '''^tests/test_stream_integration\.py$''',
+  '''^tests/test_whip_e2e\.py$''',
+]

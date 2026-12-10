@@ -6,29 +6,25 @@ job that calls these; nothing here touches a remote. Counts are reported per
 check label, never with a matched value.
 """
 
-SHIPPED_PREFIXES = ("refs/heads/", "refs/tags/")
+import re
+
+# overview#12 note 755357: only main and release tags are exported.
+SHIPPED = re.compile(r"^refs/heads/main$|^refs/tags/v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$")
 
 
 def ship_refs(refs):
-    """Only branches and tags leave the scratch clone; MR, pipeline and other refs are dropped."""
-    return [ref for ref in refs if ref.startswith(SHIPPED_PREFIXES)]
+    """Only main and release tags leave the scratch clone; every other ref is dropped."""
+    return [ref for ref in refs if SHIPPED.match(ref)]
 
 
-def filter_repo_args(paths_file, replace_file, mailmap_file, message_file):
-    """Arguments for git filter-repo in the scratch clone. No push, no force.
+def filter_repo_options(source, target, refs):
+    """Options for the git filter-repo library: read the mirror, write a separate
+    empty repository, and only the shipped refs. Never in place, never --force.
 
-    message_file rewrites commit messages and tag messages, which carry the same
-    private strings as blobs (trailers, subjects, host names).
+    Blob, path, message and identity rewriting are callbacks supplied by the job,
+    so the inputs never become plain-text replacement files on disk.
     """
-    return [
-        "git",
-        "filter-repo",
-        "--paths-from-file", paths_file,
-        "--invert-paths",
-        "--replace-text", replace_file,
-        "--replace-message", message_file,
-        "--mailmap", mailmap_file,
-    ]
+    return ["--source", str(source), "--target", str(target), "--refs", *refs, "--quiet"]
 
 
 def decide(counts, target_refs):

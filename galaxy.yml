@@ -88,6 +88,9 @@ build_ignore:
   # Repo-only agent instructions for working in this repository (catalog#226). Not
   # collection content; collection-contents.yml does not allow it.
   - CLAUDE.md
+  # Private inputs of the catalog export job (catalog#229, ADR 0013): hashes and
+  # reasons only, repository tooling, never collection content.
+  - export
   - renovate.json
   # Outputs of the collection, collection-verify and collection-install jobs.
   - collection-report.md
