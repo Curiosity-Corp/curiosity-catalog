@@ -18,7 +18,7 @@ lint:
 
 governance:
 	$(PYTHON) -m pytest -q tests/test_governance_docs.py tests/test_telemetry_policy.py
-	$(PYTHON) -m pytest -q tests/test_community_docs.py tests/test_contributor_cohort.py tests/test_docs_site.py
+	$(PYTHON) -m pytest -q tests/test_community_docs.py tests/test_contributor_cohort.py tests/test_docs_site.py tests/test_openbox_authorship.py
 
 quickstarts:
 	$(PYTHON) -m pytest -q tests/test_quickstarts.py tests/test_restricted_network.py

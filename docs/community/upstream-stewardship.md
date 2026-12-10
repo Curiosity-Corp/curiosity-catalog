@@ -12,7 +12,7 @@ contacting an upstream project is a decision for a maintainer.
 | `wee_most.py` | `roles/developer_workstation/files/wee_most.py` | GPLv3 | Described in `THIRD_PARTY.md` as "based on" upstream `wee-most`; the difference from upstream has **not been measured** | Not reviewed |
 | `teams.py` | `roles/developer_workstation/files/teams.py` | GPLv3 | Written after `wee_most.py`'s patterns; authorship being recorded (#167) | Not reviewed |
 | Openbox Onyx theme | `roles/developer_workstation/files/minimal-desktop/onyx-large-themerc` | GPL-2.0-or-later | Padding changed; the change is generic to large-text use | Not reviewed |
-| Openbox `rc.xml`, `openbox-zone` | `roles/developer_workstation/files/minimal-desktop/` | GPL-2.0-or-later (assumed), Apache-2.0 (assumed) | Authorship being recorded (#168) | Not reviewed |
+| Openbox `rc.xml`, `openbox-zone` | `roles/developer_workstation/files/minimal-desktop/` | `rc.xml` GPL-2.0-or-later (derived from the stock file, resolved); `openbox-zone` Apache-2.0 (assumed) | `rc.xml` is recorded as derived; `openbox-zone` waits for its original author's consent (#168) | Not reviewed |
 | i915 PCON patch | `roles/developer_workstation/files/i915-pcon-frl-444/i915-pcon-frl-444.patch` | MIT (Intel file header) | A kernel patch; base version being recorded (#169) | Not reviewed |
 | PIA CA certificate | `roles/developer_workstation/files/pia-ca.rsa.4096.crt` | public verification material | None: shipped unmodified | Not applicable |
 | Claude Code release key | `roles/developer_workstation/files/claude-code-release-key.asc` | public verification material | None: shipped unmodified | Not applicable |

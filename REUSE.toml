@@ -267,15 +267,14 @@ path = "roles/developer_workstation/files/minimal-desktop/rc.xml"
 precedence = "override"
 SPDX-FileCopyrightText = [
   "Curiosity Research Corporation",
-  "Openbox authors (if derived from the stock rc.xml)",
+  "2004-2011 Openbox authors (the parts shared with the stock rc.xml)",
 ]
 SPDX-License-Identifier = "GPL-2.0-or-later"
 Curiosity-Kind = "derived"
-Curiosity-Source = "written for this collection against the Openbox 3.4 rc schema; 105 of its 246 distinct lines also occur in Openbox 3.6.1's stock /etc/xdg/openbox/rc.xml"
+Curiosity-Source = "recorded as derived from Openbox's stock /etc/xdg/openbox/rc.xml (catalog#168): written against the Openbox 3.4 rc schema, and 105 of its 246 distinct lines also occur in the 3.6.1 stock file, so the stock file's terms are taken to apply. Rewriting it from the schema alone is a later option, not a requirement"
 Curiosity-Version = "compared with Openbox 3.6.1"
-Curiosity-Provenance = "needs-review"
-Curiosity-Redistribution = "Treated as GPLv2+ until its authorship is recorded: ship LICENSES/GPL-2.0-or-later.txt; the file is its own source. Ships because tasks/minimal-desktop-openbox.yml deploys it."
-Curiosity-Follow-Up = "catalog#168"
+Curiosity-Provenance = "resolved"
+Curiosity-Redistribution = "GPLv2+: keep the Openbox attribution (NOTICE) and ship LICENSES/GPL-2.0-or-later.txt; the file is its own source. Ships because tasks/minimal-desktop-openbox.yml deploys it."
 
 [[annotations]]
 path = "roles/developer_workstation/files/minimal-desktop/openbox-zone"
@@ -283,7 +282,7 @@ precedence = "override"
 SPDX-FileCopyrightText = "Curiosity Research Corporation"
 SPDX-License-Identifier = "Apache-2.0"
 Curiosity-Kind = "first-party"
-Curiosity-Source = "ported from the private_01 workstation (CHANGELOG, minimal desktop zone snapping); the file names no author or licence"
+Curiosity-Source = "ported from the private_01 workstation (CHANGELOG, minimal desktop zone snapping); the porter is recorded in git (commit 2e94e2f) and the file's header, the original author and their consent are not (catalog#168)"
 Curiosity-Version = "no upstream version"
 Curiosity-Provenance = "needs-review"
 Curiosity-Redistribution = "Apache-2.0 with the collection once the original author confirms the script is theirs to license. Ships because the minimal desktop's key bindings call it."
